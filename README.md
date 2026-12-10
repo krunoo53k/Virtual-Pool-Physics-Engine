@@ -171,7 +171,9 @@ for the cue ball's spin. Space plays and pauses, the arrow keys step from event
 to event.
 
 The gallery in [`demos/`](demos/) holds one page per scene and an index that
-links them; `pool-visual demos` regenerates the lot.
+links them; `pool-visual demos` regenerates the lot. It is published at
+[krunoo53k.github.io/Virtual-Pool-Physics-Engine](https://krunoo53k.github.io/Virtual-Pool-Physics-Engine/);
+pushes to `main` redeploy it through `.github/workflows/pages.yml`.
 
 The demo scenes:
 
