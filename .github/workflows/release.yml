@@ -1,0 +1,253 @@
+name: Release
+
+# A tag is the only thing that publishes: the same tag names the GitHub Release
+# and the version the binaries were built from. A pull request runs the same
+# pipeline as a dry run - it builds and checks everything, stages the notes and
+# checksums, but never creates a release. Nothing is published to crates.io.
+on:
+  pull_request:
+    branches: [main]
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  DRY_RUN: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verify:
+    name: Verify the tagged tree
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-rust
+      - name: The tag must match the workspace version
+        if: github.event_name == 'push'
+        shell: bash
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          crate_version=$(python3 -c 'import re; print(re.search(r"^version = \"([^\"]+)\"", open("Cargo.toml").read(), re.M).group(1))')
+          echo "tag=$GITHUB_REF_NAME workspace=$crate_version"
+          test "$version" = "$crate_version"
+      - name: Build and test
+        run: |
+          cargo build --workspace --all-targets
+          cargo test --workspace
+          cargo test --workspace --doc
+      - name: Install cross
+        uses: taiki-e/install-action@cross
+      - name: Add the WASI target
+        run: rustup target add wasm32-wasip1
+      - name: Replay the corpus on every supported architecture
+        run: |
+          cargo test -p pool-intent --test corpus
+          cross test -p pool-intent --test corpus --target aarch64-unknown-linux-gnu
+          cargo test -p pool-intent --test corpus --target wasm32-wasip1
+      - name: Compatibility guard
+        run: |
+          python3 .github/scripts/check_corpus_guard.py
+          actual=$(cargo run -q -p pool-intent --example canary | awk '/^canary /{print $2}')
+          expected=$(python3 -c 'import json; print(json.load(open("compat.json"))["canary"])')
+          echo "canary: built=$actual manifest=$expected"
+          test "$actual" = "$expected"
+
+  linux-x86_64:
+    name: Linux x86_64
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-rust
+      - name: Build the extension
+        run: cargo build --release -p pool-godot --target x86_64-unknown-linux-gnu
+      - name: Stage the binary
+        run: |
+          mkdir -p artifacts
+          cp target/x86_64-unknown-linux-gnu/release/libpool_godot.so artifacts/libpool_godot.linux.x86_64.so
+      - uses: actions/upload-artifact@v7
+        with:
+          name: libpool_godot.linux.x86_64.so
+          path: artifacts/libpool_godot.linux.x86_64.so
+          if-no-files-found: error
+
+  linux-arm64:
+    name: Linux arm64
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-rust
+      - name: Install cross
+        uses: taiki-e/install-action@cross
+      - name: Build the extension
+        run: cross build --release -p pool-godot --target aarch64-unknown-linux-gnu
+      - name: Stage the binary
+        run: |
+          mkdir -p artifacts
+          cp target/aarch64-unknown-linux-gnu/release/libpool_godot.so artifacts/libpool_godot.linux.arm64.so
+      - uses: actions/upload-artifact@v7
+        with:
+          name: libpool_godot.linux.arm64.so
+          path: artifacts/libpool_godot.linux.arm64.so
+          if-no-files-found: error
+
+  windows-x86_64:
+    name: Windows x86_64
+    needs: verify
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-rust
+      - name: Build the extension
+        run: cargo build --release -p pool-godot --target x86_64-pc-windows-msvc
+      - name: Stage the binary
+        shell: bash
+        run: |
+          mkdir -p artifacts
+          cp target/x86_64-pc-windows-msvc/release/pool_godot.dll artifacts/pool_godot.windows.x86_64.dll
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pool_godot.windows.x86_64.dll
+          path: artifacts/pool_godot.windows.x86_64.dll
+          if-no-files-found: error
+
+  macos-universal:
+    name: macOS universal
+    needs: verify
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-rust
+      - name: Add the Intel target
+        run: rustup target add x86_64-apple-darwin
+      - name: Build both slices
+        run: |
+          cargo build --release -p pool-godot --target aarch64-apple-darwin
+          cargo build --release -p pool-godot --target x86_64-apple-darwin
+      - name: Join the slices
+        run: |
+          mkdir -p artifacts
+          lipo -create \
+            target/aarch64-apple-darwin/release/libpool_godot.dylib \
+            target/x86_64-apple-darwin/release/libpool_godot.dylib \
+            -output artifacts/libpool_godot.macos.universal.dylib
+      - uses: actions/upload-artifact@v7
+        with:
+          name: libpool_godot.macos.universal.dylib
+          path: artifacts/libpool_godot.macos.universal.dylib
+          if-no-files-found: error
+
+  package:
+    name: Package the release
+    needs: [verify, linux-x86_64, linux-arm64, windows-x86_64, macos-universal]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Add the manifest and checksums
+        run: |
+          cp godot-project/bin/pool_godot.gdextension artifacts/
+          (
+            cd artifacts
+            sha256sum libpool_godot.linux.x86_64.so libpool_godot.linux.arm64.so \
+              pool_godot.windows.x86_64.dll libpool_godot.macos.universal.dylib \
+              pool_godot.gdextension > SHA256SUMS
+          )
+      - name: Write the release notes
+        run: |
+          python3 - <<'PY' > RELEASE_NOTES.md
+          import json, os, re
+
+          compat = json.load(open("compat.json"))
+          if os.environ["DRY_RUN"] == "true":
+              # A PR has no release tag: use the workspace version for the
+              # notes so the dry run still shows what a real tag would say.
+              version = re.search(r'^version = "([^"]+)"', open("Cargo.toml").read(), re.M).group(1)
+              tag = f"v{version}"
+              print("> **Dry run** from a pull request: nothing was published.\n")
+          else:
+              tag = os.environ["GITHUB_REF_NAME"]
+              version = tag[1:]
+
+          print(f"# Pool physics extension {tag}\n")
+          print("Prebuilt Godot 4.6+ extension for the deterministic 8-ball physics core.\n")
+          print("| | |")
+          print("|---|---|")
+          print(f"| Crate version | `{version}` |")
+          print(f"| Model version | `{compat['model']}` |")
+          print(f"| Protocol | `{compat['protocol']}` |")
+          print(f"| Rules version | `{compat['rules_version']}` |")
+          print(f"| Canary | `{compat['canary']}` |")
+          print(f"| Corpus SHA-256 | `{compat['corpus_sha256']}` |")
+          print("")
+          print("## Installing\n")
+          print("Copy `pool_godot.gdextension` and the binary for your platform into")
+          print("`godot-project/bin/`. The manifest names the files it expects and picks")
+          print("the right one at runtime; the asset names below match those paths.\n")
+          print("| Platform | Asset |")
+          print("|---|---|")
+          print("| Linux x86_64 | `libpool_godot.linux.x86_64.so` |")
+          print("| Linux arm64 | `libpool_godot.linux.arm64.so` |")
+          print("| Windows x86_64 | `pool_godot.windows.x86_64.dll` |")
+          print("| macOS (universal) | `libpool_godot.macos.universal.dylib` |")
+          print("")
+          print("`SHA256SUMS` covers the binaries and the manifest. A game that is already")
+          print("running keeps the physics it started with, so restart Godot after replacing")
+          print("the binary. No crates.io publish is part of this release.")
+          PY
+      - name: Create the release
+        if: env.DRY_RUN != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          cd artifacts
+          assets=(
+            libpool_godot.linux.x86_64.so
+            libpool_godot.linux.arm64.so
+            pool_godot.windows.x86_64.dll
+            libpool_godot.macos.universal.dylib
+            pool_godot.gdextension
+            SHA256SUMS
+          )
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "${assets[@]}" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "${assets[@]}" \
+              --title "$GITHUB_REF_NAME" \
+              --notes-file ../RELEASE_NOTES.md
+          fi
+      - name: Stage the dry run
+        if: env.DRY_RUN == 'true'
+        shell: bash
+        run: |
+          mkdir -p dry-run
+          cp RELEASE_NOTES.md artifacts/SHA256SUMS artifacts/pool_godot.gdextension dry-run/
+          {
+            echo "## Release dry run"
+            echo ""
+            echo "No GitHub Release was created. The four binaries, the manifest and"
+            echo "the checksums were built and staged as workflow artifacts."
+            echo ""
+            echo "### SHA256SUMS"
+            echo ""
+            echo '```'
+            cat artifacts/SHA256SUMS
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: env.DRY_RUN == 'true'
+        with:
+          name: release-dry-run
+          path: dry-run/
+          if-no-files-found: error

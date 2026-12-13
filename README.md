@@ -121,9 +121,33 @@ it was started with**, however new the library on disk is. After a change to
 the core, rebuild the extension (`godot-project/build-extension.sh`) *and
 restart the game*.
 
-The crates are released in order: `pool-core` first, because `pool-godot`
-depends on it. The version of `pool-core` in `pool-godot/Cargo.toml` is the
-one that goes to crates.io, and the two are bumped together.
+The crates are versioned in order: `pool-core` first, because `pool-godot`
+depends on it. The version of `pool-core` in `pool-godot/Cargo.toml` is bumped
+with it. Publishing the crates to crates.io is deliberately not part of a
+release yet.
+
+## Releases
+
+Pushing a `v<version>` tag runs `.github/workflows/release.yml`. It checks that
+the tag matches the workspace version, re-runs the tests, the corpus on x86_64,
+aarch64 and wasm32, and the compatibility guard, then builds the extension for
+four targets. The binaries, the `.gdextension` manifest and a `SHA256SUMS`
+file are attached to a GitHub Release named after the tag. Opening a pull
+request to `main` runs the same pipeline as a dry run: the binaries, manifest,
+checksums and notes are built and staged as workflow artifacts, but no release
+is created. Nothing is published to crates.io.
+
+| Platform | Asset |
+|---|---|
+| Linux x86_64 | `libpool_godot.linux.x86_64.so` |
+| Linux arm64 | `libpool_godot.linux.arm64.so` |
+| Windows x86_64 | `pool_godot.windows.x86_64.dll` |
+| macOS (universal) | `libpool_godot.macos.universal.dylib` |
+
+The asset names are exactly the paths the manifest expects, so installing a
+release means copying `pool_godot.gdextension` and the binary for your platform
+into `godot-project/bin/`. `./godot-project/build-extension.sh` writes those
+same names for a local build, so the two are interchangeable.
 
 ## The tuning harness
 
