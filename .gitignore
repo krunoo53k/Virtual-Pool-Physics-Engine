@@ -19,6 +19,9 @@ target
 # The compat manifest is a source of truth, not generated output.
 !/compat.json
 
+# The gallery staged under the landing page at deploy time.
+site/demos/
+
 # rustc will dump stack traces when hitting an internal compiler error to PWD
 rustc-ice-*.txt
 

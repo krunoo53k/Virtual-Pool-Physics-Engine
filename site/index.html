@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Virtual Pool: a deterministic 8-ball pool physics engine in Rust</title>
+<meta name="description" content="A deterministic, event-driven 8-ball pool physics engine in Rust. Closed-form simulation, the same bytes on every platform, six scenes you can watch.">
+<link rel="canonical" href="https://krunoo53k.github.io/Virtual-Pool-Physics-Engine/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Virtual Pool: a deterministic 8-ball pool physics engine">
+<meta property="og:description" content="A deterministic, event-driven 8-ball pool physics engine in Rust. Closed-form simulation, the same bytes on every platform, six scenes you can watch.">
+<meta property="og:url" content="https://krunoo53k.github.io/Virtual-Pool-Physics-Engine/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%233a4d53'/%3E%3Ccircle cx='16' cy='16' r='7.5' fill='%23fbf3db'/%3E%3Ctext x='16' y='20.5' font-family='monospace' font-size='11' font-weight='bold' text-anchor='middle' fill='%233a4d53'%3E8%3C/text%3E%3C/svg%3E">
+<style>
+  @font-face {
+    font-family:'Fira Code'; font-style:normal; font-weight:400; font-display:swap;
+    src:url('fonts/fira-code-latin-400-normal.woff2') format('woff2');
+  }
+  @font-face {
+    font-family:'Fira Code'; font-style:normal; font-weight:600; font-display:swap;
+    src:url('fonts/fira-code-latin-600-normal.woff2') format('woff2');
+  }
+  /* Selenized Light, from jan-warchol/selenized */
+  :root {
+    --bg:#fbf3db; --panel:#ece3cc; --line:#d5cdb6; --dim:#909995;
+    --text:#53676d; --strong:#3a4d53; --blue:#0072d4;
+  }
+  * { box-sizing:border-box; }
+  html { scroll-behavior:smooth; }
+  body {
+    margin:0; background:var(--bg); color:var(--text);
+    font:14px/1.7 'Fira Code',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-variant-ligatures:none;
+  }
+  ::selection { background:var(--line); }
+  .page { max-width:72ch; margin:0 auto; padding:40px 24px 56px; }
+  header h1 { font-size:22px; font-weight:600; color:var(--strong); margin:0 0 6px; }
+  .tagline { margin:0 0 8px; color:var(--strong); }
+  .meta { margin:0 0 20px; color:var(--dim); font-size:12px; }
+  nav { display:flex; flex-wrap:wrap; gap:4px 18px; border-top:1px solid var(--line);
+        border-bottom:1px solid var(--line); padding:9px 0; margin-bottom:32px; font-size:13px; }
+  nav a { color:var(--text); text-decoration:none; }
+  nav a:hover { color:var(--blue); }
+  nav .gh { margin-left:auto; color:var(--blue); }
+  section { margin-bottom:40px; scroll-margin-top:16px; }
+  h2 { font-size:15px; font-weight:600; color:var(--strong); margin:0 0 12px; }
+  p { margin:0 0 12px; }
+  a { color:var(--blue); text-decoration:underline; text-underline-offset:2px; }
+  a:hover { color:var(--strong); }
+  strong { color:var(--strong); font-weight:600; }
+  ul.facts { list-style:none; margin:0; padding:0; }
+  ul.facts li { margin-bottom:9px; }
+  code { font-family:inherit; font-size:.92em; background:var(--panel); border-radius:4px;
+         padding:1px 5px; font-variant-ligatures:contextual; }
+  pre { background:var(--panel); border:1px solid var(--line); border-radius:6px;
+        padding:12px 14px; overflow-x:auto; margin:0 0 14px; font-size:12.5px; line-height:1.6;
+        font-variant-ligatures:contextual; }
+  pre code { background:none; padding:0; font-size:inherit; }
+  .lead-note { color:var(--dim); font-size:12.5px; margin-bottom:14px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:12px; margin-bottom:12px; }
+  .card { display:block; background:var(--panel); border:1px solid var(--line); border-radius:8px;
+          padding:12px 14px; text-decoration:none; color:inherit; }
+  .card:hover { border-color:var(--blue); }
+  .card h3 { margin:0 0 4px; font-size:13px; font-weight:600; color:var(--strong); }
+  .card:hover h3 { color:var(--blue); }
+  .card p { margin:0; color:var(--dim); font-size:12px; line-height:1.55; }
+  .note { color:var(--dim); font-size:12.5px; }
+  footer { border-top:1px solid var(--line); padding-top:14px; color:var(--dim); font-size:12px; }
+  footer p { margin:0 0 5px; }
+  @media (max-width:600px) {
+    .page { padding:28px 16px 44px; }
+    body { font-size:13.5px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>Virtual Pool</h1>
+    <p class="tagline">A deterministic, event-driven 8-ball pool physics engine in Rust.</p>
+    <p class="meta">model 1.10 &middot; crate 0.3.0 &middot; GPL-3.0</p>
+  </header>
+
+  <nav aria-label="sections">
+    <a href="#why">why</a>
+    <a href="#facts">facts</a>
+    <a href="#demos">demos</a>
+    <a href="#use">use it</a>
+    <a href="#related">related</a>
+    <a class="gh" href="https://github.com/krunoo53k/Virtual-Pool-Physics-Engine">GitHub</a>
+  </nav>
+
+  <p>Virtual Pool is a Rust library that simulates 8-ball pool. One call takes a shot
+  and returns the whole thing: the path of every ball, the spin each ball carries into
+  the next shot, the fouls and miscues, and the state the table comes to rest in.</p>
+
+  <p>The engine is event-driven and closed-form. Between two events every ball's state
+  is given by an analytic expression, so nothing is integrated step by step, and the
+  same shot produces the same bytes on every run and on every platform.</p>
+
+  <section id="why">
+    <h2>Why closed form</h2>
+    <p>Most pool simulators integrate the physics in fixed steps: every tick, advance
+    each ball a little and see what hits what. The result depends on the tick size and
+    the order of operations, so two runs can drift apart and a recorded shot replays
+    only on the machine that recorded it.</p>
+    <p>This engine does not integrate. Slide, roll, spin and flight each have a
+    closed-form solution, so the simulation advances every ball analytically to the
+    next event and applies it. Events carry a total order. Every transcendental goes
+    through libm instead of the platform's. The state has a canonical byte form, and
+    a golden test pins the hash of a full break.</p>
+    <p>Reproducibility is the point. A physics engine you can pin and diff makes the
+    tuning sweeps comparable, the fixtures hold across targets, and a replay or a
+    networked shot is just bytes moving between machines.</p>
+  </section>
+
+  <section id="facts">
+    <h2>The hard facts</h2>
+    <ul class="facts">
+      <li><strong>Event driven.</strong> The loop finds the earliest event, advances
+      every ball analytically to that time and applies the event. No integration
+      anywhere in the physics path.</li>
+      <li><strong>Deterministic.</strong> <code>f64</code> everywhere, <code>libm</code>
+      instead of the platform's libm, a total order on events, no hash map iteration.
+      CI replays an 81-shot corpus on x86_64, aarch64 and wasm32-wasip1, and every
+      target must produce the same digests.</li>
+      <li><strong>No panics.</strong> The physics path contains no <code>unwrap</code>,
+      <code>expect</code> or <code>panic!</code>. Degenerate cases are handled
+      explicitly and reported through the returned state.</li>
+      <li><strong>No magic numbers.</strong> Every tunable parameter lives in
+      <code>TableConfig</code>, and values like the cushion's contact height are
+      derived, not stored.</li>
+      <li><strong>Pinned by tests.</strong> Eight acceptance fixtures and the corpus
+      are generated from the same equations as the research document, so the
+      expectations cannot drift from the model.</li>
+      <li><strong>Written down first.</strong> The model is specified in a research
+      document before it is implemented, and the document's limitations are reproduced
+      faithfully, including what the model does not do.</li>
+      <li><strong>GPL-3.0.</strong> The engine is licensed under GPL-3.0.</li>
+    </ul>
+  </section>
+
+  <section id="demos">
+    <h2>Demos</h2>
+    <p class="lead-note">Six scenes, one page each. Every page is one shot of the core
+    replayed from the path it recorded, and every page is self-contained: no server,
+    no network, no build step.</p>
+    <div class="grid">
+      <a class="card" href="demos/break.html">
+        <h3>The break</h3>
+        <p>a full rack, the cue ball into the head ball: the burst and the drops</p>
+      </a>
+      <a class="card" href="demos/trio.html">
+        <h3>Draw, stun, follow</h3>
+        <p>one shot at three spins: the cue ball goes three different ways</p>
+      </a>
+      <a class="card" href="demos/cut.html">
+        <h3>The cut and the throw</h3>
+        <p>three cut angles: the throw of the object ball off the line of centres</p>
+      </a>
+      <a class="card" href="demos/english.html">
+        <h3>The squirt</h3>
+        <p>three amounts of side spin: the launch line is not the aim line</p>
+      </a>
+      <a class="card" href="demos/cushion.html">
+        <h3>The cushion</h3>
+        <p>four incidence angles into the same rail</p>
+      </a>
+      <a class="card" href="demos/jump.html">
+        <h3>The hop</h3>
+        <p>an elevated cue: the ball hops off the slate</p>
+      </a>
+    </div>
+    <p class="note">The pages are generated files: <code>pool-visual demos</code>
+    writes them, and each one draws the table from the core's own geometry, so the
+    picture and the model cannot drift apart. The gallery index lives at
+    <a href="demos/">demos/</a>.</p>
+  </section>
+
+  <section id="use">
+    <h2>Use it</h2>
+    <p>The core is a library crate in this workspace; it is not on crates.io yet.
+    Clone the repo and point a path dependency at it:</p>
+    <pre><code>[dependencies]
+pool-core = { path = "../Virtual-Pool-Physics-Engine/pool-core" }</code></pre>
+    <p>One call resolves a shot:</p>
+    <pre><code>use pool_core::{simulate_shot, BallState, ShotInput, TableConfig};
+use pool_core::math::Vec3;
+
+let cfg = TableConfig::default();
+let mut balls = Vec::new();
+balls.push(BallState::at_rest(&cfg, 0, Vec3::new(0.635, 0.635, cfg.ball.radius)));
+balls.push(BallState::at_rest(&cfg, 1, Vec3::new(0.9, 0.635, cfg.ball.radius)));
+let state = simulate_shot(ShotInput::new(1.5, Vec3::X, balls), &cfg);
+println!("the object ball ended at x = {}", state.balls[1].position.x);</code></pre>
+    <p>For Godot 4 there is <code>pool-godot</code>, a GDExtension: the core, handed
+    to Godot as a library. One call resolves a shot into a path and the game samples
+    the path. For the terminal there is <code>pool-cli</code>, which fires
+    parameterised shots and sweeps parameters into CSV:</p>
+    <pre><code>pool-cli sweep --kind cut --from 0 --to 60 --steps 13</code></pre>
+    <p>The model behind all of it is written down in the
+    <a href="https://github.com/krunoo53k/Virtual-Pool-Physics-Engine/blob/main/docs/virtual-pool-physics.md">research document</a>,
+    version 1.10.</p>
+  </section>
+
+  <section id="related">
+    <h2>Related</h2>
+    <p><a href="https://github.com/krunoo53k/Open-Virtual-Pool">Open-Virtual-Pool</a>
+    is an 8-ball pool game built on this core. The rule that shapes it: the core is
+    the only physics, and GDScript never simulates.</p>
+  </section>
+
+  <footer>
+    <p>Source on <a href="https://github.com/krunoo53k/Virtual-Pool-Physics-Engine">GitHub</a>,
+    licensed GPL-3.0.</p>
+    <p>The demo pages are generated from the core by <code>pool-visual</code>. This
+    page is the only hand-written file on the site.</p>
+    <p>Set in Fira Code (SIL OFL 1.1), coloured with Selenized Light.</p>
+  </footer>
+</div>
+</body>
+</html>
