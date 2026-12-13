@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Virtual Pool &mdash; physics viewer</title>
+<title>Virtual Pool: physics viewer</title>
 <style>
   :root {
     --bg:#0f1319; --panel:#181e26; --panel2:#1e252f; --line:#2a3340;
@@ -22,6 +22,8 @@
   header .sub { color:var(--dim); font-size:11px; }
   header .tag { margin-left:auto; font-size:10px; padding:2px 9px; border:1px solid var(--line);
                border-radius:999px; color:var(--dim); }
+  header .back { color:var(--dim); text-decoration:none; font-size:12px; }
+  header .back:hover { color:var(--accent); text-decoration:underline; }
   .stage { background:var(--panel); border:1px solid var(--line); border-radius:8px;
            padding:10px; display:flex; flex-direction:column; gap:8px; min-height:0; }
   .canvas-wrap { flex:1; min-height:0; display:flex; align-items:center; justify-content:center; }
@@ -71,6 +73,7 @@
 <body>
 <div class="app">
   <header>
+    <a class="back" href="index.html">&larr; gallery</a>
     <h1 id="title">Virtual Pool</h1>
     <span class="sub" id="subtitle"></span>
     <span class="tag" id="tag"></span>

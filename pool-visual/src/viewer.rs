@@ -112,17 +112,14 @@ pub fn index(entries: &[IndexEntry]) -> String {
             shots = entry
                 .shots
                 .iter()
-                .map(|shot| format!(
-                    "        <li><b>{}</b> &mdash; {}</li>\n",
-                    shot.name, shot.note
-                ))
+                .map(|shot| format!("        <li><b>{}</b>: {}</li>\n", shot.name, shot.note))
                 .collect::<String>(),
         ));
     }
     format!(
         "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n\
          <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n\
-         <title>Virtual Pool &mdash; the demos</title>\n<style>\n\
+         <title>Virtual Pool: the demos</title>\n<style>\n\
          :root {{ --bg:#0f1319; --panel:#181e26; --line:#2a3340; --text:#e7edf4; --dim:#8a97a5; \
          --accent:#4ea1ff; }}\n\
          * {{ box-sizing:border-box; }}\n\
@@ -130,6 +127,9 @@ pub fn index(entries: &[IndexEntry]) -> String {
          font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }}\n\
          h1 {{ font-size:16px; margin:0 0 4px; }}\n\
          p.lead {{ color:var(--dim); margin:0 0 22px; }}\n\
+         p.back {{ margin:0 0 18px; }}\n\
+         p.back a {{ color:var(--dim); text-decoration:none; }}\n\
+         p.back a:hover {{ color:var(--accent); text-decoration:underline; }}\n\
          .grid {{ display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:14px; }}\n\
          .card {{ display:block; text-decoration:none; color:inherit; background:var(--panel);\n\
          border:1px solid var(--line); border-radius:8px; padding:14px; }}\n\
@@ -138,7 +138,7 @@ pub fn index(entries: &[IndexEntry]) -> String {
          .card .sub {{ color:var(--dim); font-size:11px; margin:0 0 10px; }}\n\
          .card ul {{ margin:0; padding-left:16px; color:var(--dim); font-size:11px; }}\n\
          .card li b {{ color:var(--text); font-weight:600; }}\n\
-         </style>\n</head>\n<body>\n  <h1>Virtual Pool &mdash; the demos</h1>\n\
+         </style>\n</head>\n<body>\n  <p class=\"back\"><a href=\"../\">&larr; the project</a></p>\n  <h1>Virtual Pool: the demos</h1>\n\
          <p class=\"lead\">Every page is one shot of the physics core, replayed from \
          the path it recorded.</p>\n  <div class=\"grid\">\n{body}  </div>\n</body>\n</html>\n",
         body = body
