@@ -16,19 +16,25 @@ concurrency:
 
 jobs:
   deploy:
-    name: Deploy the demos
+    name: Deploy the site
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
+      - name: Stage the site
+        # The landing page and the fonts are hand-written and live in site/.
+        # The gallery is generated, so it is copied under site/demos/: the
+        # landing page keeps the root and the gallery's relative links keep
+        # working against their siblings.
+        run: |
+          mkdir -p site/demos
+          cp -a demos/. site/demos/
       # v5 uploads via upload-artifact@v7, whose artifact client is not
       # visible to deploy-pages@v5; v4 uses the matching v2 client.
       - uses: actions/upload-pages-artifact@v4
         with:
-          # The index links to its siblings by relative path, so demos/
-          # becomes the root of the published site.
-          path: demos
+          path: site
       - id: deployment
         uses: actions/deploy-pages@v5
