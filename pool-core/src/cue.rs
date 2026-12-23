@@ -120,12 +120,17 @@ pub fn strike(input: &ShotInput, cfg: &TableConfig) -> CueStrike {
     let velocity = deflected * speed;
 
     // The spin (§6.2): `omega = (5/2) * (b / R) * (v_ball / R)`, about the axis
-    // `r_c x direction`.
-    let arm = offset.norm();
+    // `r_c x direction`. The lever arm of that torque is the perpendicular
+    // impact parameter `b`, not the distance from the ball's centre to the
+    // contact point: the two agree for a level cue, but with an elevated cue
+    // the perpendicular parameter is `arm * cos(elevation)`, and using the
+    // distance over-predicts the spin by `1 / cos(elevation)` - 41% too much
+    // at 45 degrees. A lateral offset is perpendicular to the cue axis by
+    // construction, so english is unaffected at any elevation.
     let axis = offset.cross(direction);
     let angular_velocity = match axis.normalize() {
         Some(unit) => {
-            let omega = 2.5 * (arm / radius) * (speed / radius);
+            let omega = 2.5 * (impact / radius) * (speed / radius);
             unit * omega
         }
         None => Vec3::ZERO,
@@ -229,6 +234,88 @@ mod tests {
         assert!(out.miscue);
         // The tip slipped off: the attempt was beyond the limit.
         assert!(out.impact_parameter > cfg.max_offset_without_miscue());
+    }
+
+    #[test]
+    fn elevated_cue_spin_uses_the_impact_parameter() {
+        // The lever arm of the torque `r_c x J` is the perpendicular impact
+        // parameter, not the distance from the centre to the contact point.
+        // The two agree for a level cue, but with an elevated cue the
+        // perpendicular parameter is `arm * cos(elevation)`, and the engine
+        // used to spin an elevated follow `1 / cos(elevation)` too fast:
+        // 58.395 / 59.528 / 61.780 rad/s instead of 54.874 / 51.553 / 43.685
+        // at 20 / 30 / 45 degrees (issue #10).
+        let cfg = TableConfig::default();
+        let radius = cfg.ball.radius;
+        // A follow of 0.3 R: the tip is 0.3 R above the centre.
+        let height = 0.3 * radius;
+        let pins: [(f64, f64); 4] = [
+            (0.0, 57.434),
+            (20.0, 54.874),
+            (30.0, 51.553),
+            (45.0, 43.685),
+        ];
+        for (elevation_deg, expected) in pins {
+            let elevation = elevation_deg.to_radians();
+            let mut input = ShotInput::new(
+                2.0,
+                Vec3::new(elevation.cos(), 0.0, -elevation.sin()),
+                vec![ball(&cfg)],
+            );
+            input.contact_offset_y = height;
+            let out = strike(&input, &cfg);
+            // The spin is `(5/2) * (b / R) * (v_ball / R)` at the impact
+            // parameter the strike reports, with the ball's own speed.
+            let formula = 2.5 * (out.impact_parameter / radius) * (out.velocity.norm() / radius);
+            assert!(
+                (out.angular_velocity.norm() - formula).abs() < 1e-9,
+                "the spin at {elevation_deg} degrees is {}, not the impact-parameter formula {formula}",
+                out.angular_velocity.norm()
+            );
+            // And the value the issue's table pins: the correct one, at every
+            // elevation.
+            assert!(
+                (out.angular_velocity.norm() - expected).abs() < 1e-3,
+                "the spin at {elevation_deg} degrees is {} rad/s, expected {expected}",
+                out.angular_velocity.norm()
+            );
+        }
+    }
+
+    #[test]
+    fn lateral_english_is_unaffected_by_the_elevation() {
+        // The side offset is perpendicular to the cue axis by construction, so
+        // the impact parameter equals the distance to the contact point at any
+        // elevation: the ratio of the two lever arms is 1.000000 (issue #10),
+        // and an elevated english spins exactly as the level one does.
+        let cfg = TableConfig::default();
+        let radius = cfg.ball.radius;
+        let side = 0.3 * radius;
+        let level = {
+            let mut input = ShotInput::new(2.0, Vec3::X, vec![ball(&cfg)]);
+            input.contact_offset_x = side;
+            strike(&input, &cfg)
+        };
+        let elevation = 45.0_f64.to_radians();
+        let mut input = ShotInput::new(
+            2.0,
+            Vec3::new(elevation.cos(), 0.0, -elevation.sin()),
+            vec![ball(&cfg)],
+        );
+        input.contact_offset_x = side;
+        let raised = strike(&input, &cfg);
+        // The impact parameter is the full offset: the two lever arms agree.
+        assert!(
+            (raised.impact_parameter - side).abs() < 1e-12,
+            "the impact parameter is {}, expected the offset {side}",
+            raised.impact_parameter
+        );
+        // So the ratio of the elevated spin to the level one is 1.0.
+        let ratio = raised.angular_velocity.norm() / level.angular_velocity.norm();
+        assert!(
+            (ratio - 1.0).abs() < 1e-12,
+            "the elevated english spun at {ratio} of the level one"
+        );
     }
 
     #[test]

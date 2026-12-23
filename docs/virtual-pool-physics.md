@@ -1,8 +1,8 @@
 # Virtual Pool — Physics Research Document
 ## Deterministic 8-Ball Pool Physics Model for Rust Backend
 
-> **Version:** 1.10
-> **Date:** 2026-11-25
+> **Version:** 1.11
+> **Date:** 2026-12-23
 > **Scope:** 8-Ball pool physics for a 3D deterministic simulation. Covers ball-cloth, ball-ball, ball-cushion, ball-air, ball-slate, ball-cue and ball-pocket interactions. Includes jump shots, ball-off-table behavior, and deterministic simulation architecture.
 >
 > **Revision note (1.1):** corrected the sliding-state spin sign (§3.3), the ball-ball normal and
@@ -216,6 +216,18 @@
 > `sqrt(2 μ_r g · shelf_depth)` ≈ 0.09 m/s at a corner instead of ≈ 0.36 m/s, so soft
 > shots are no longer rejected in the last few millimetres. The golden break has no
 > pocket events, so its hash does not move.
+>
+> **Revision note (1.11) — elevated-cue spin uses the perpendicular lever arm.** The cue model
+> took the lever arm of the spin torque `τ = r_c × J` to be the distance from the ball's centre
+> to the contact point instead of the perpendicular impact parameter `b` of §6.1. The two are
+> equal for a level cue, but with an elevated cue the perpendicular parameter is
+> `|r_c|·cos(elevation)` for a tip above or below the centre, so an elevated follow or draw was
+> spun `1/cos(elevation)` too fast: 58.395 / 59.528 / 61.780 rad/s instead of 54.874 / 51.553 /
+> 43.685 at 20 / 30 / 45 degrees of elevation with a tip 0.3 R above the centre (issue #10).
+> §6.2 now says which of the two distances the `b` in the spin formula is. A lateral offset is
+> perpendicular to the cue axis by construction, so english is unaffected at any elevation; the
+> speed formula, the squirt lookup and the miscue limit already used `b`, and only the spin's
+> lever arm was wrong.
 
 ---
 
@@ -1252,8 +1264,13 @@ For a horizontal stroke (θ = 0), taking the shot direction as +x̂, with +ŷ la
 > `contact_offset_x` is a strike on the shooter's **left**.
 
 The spin magnitude for a tip that grips the ball (no slip at the end of contact) follows from the
-torque of the impulse about the ball's centre, `τ = r_c × J`, with `|r_c| = b` and
-`J ≈ m_ball·v_ball`:
+torque of the impulse about the ball's centre, `τ = r_c × J`, with `J ≈ m_ball·v_ball`. The `b`
+in that torque is the **perpendicular impact parameter** of §6.1 - the distance from the cue's
+line of travel to the ball's centre - and not the distance from the ball's centre to the contact
+point: the component of `r_c` perpendicular to the cue's axis is exactly that perpendicular
+distance, so `|τ| = b·J`. The two distances agree for a level cue, but with an elevated cue the
+perpendicular parameter is the contact distance times `cos(elevation)`, and taking the contact
+distance as the lever arm over-predicts the spin by `1/cos(elevation)`:
 
 ```
 ω = (b · J) / I = (5/2) · b · v_ball / R² = (5/2) · (b/R) · (v_ball/R)
