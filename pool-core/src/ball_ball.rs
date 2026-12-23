@@ -42,7 +42,7 @@ pub struct BallBallOutcome {
 /// The friction coefficient between two balls, as a function of the sliding speed at
 /// the contact.
 ///
-/// Alciatore's TP A.14 fits Marlow's data with
+/// Alciatore's TP A.17 fits Marlow's data with
 ///
 /// ```text
 /// mu(v_rel) = 0.009951 + 0.108 * exp(-0.77 * v_rel)
@@ -51,13 +51,23 @@ pub struct BallBallOutcome {
 /// so the friction between the balls *falls* as the contact slides faster. That is why
 /// the measured throw is larger on a slow shot than on a fast one (section 4.4.5).
 ///
+/// The decay constant is TP A.17's 0.77 rather than TP A.14's 1.088: the two are the
+/// same fit written against different speeds. TP A.14 fits Marlow's data on the
+/// speeds multiplied by `sin(45°)` - the cut angle of that experiment - and reports
+/// 1.088 for them, while TP A.17 writes the fit against the actual relative slip
+/// speed, where the constant comes out at 0.77 and pins `mu(1 m/s) = 0.06`, the
+/// average ball-ball friction TP A.14 states. The slip in the model is the actual
+/// one, so 1.088 taken at face value would decay the friction too fast at the higher
+/// speeds and deepen the residual of the fast columns (section 14.3) instead of
+/// closing it.
+///
 /// The configuration's `mu_ball` is the coefficient at the reference slip speed of
 /// 1 m/s, so the law is normalised there: at that speed the model uses `mu_ball`
-/// itself, and the *shape* of the curve is TP A.14's. The default `mu_ball` is the
+/// itself, and the *shape* of the curve is TP A.17's. The default `mu_ball` is the
 /// fit's own value at that speed (0.05996, used as 0.06), so the normalisation is
-/// the rounding of the config value and the law in force is TP A.14's, unscaled.
+/// the rounding of the config value and the law in force is TP A.17's, unscaled.
 pub fn friction_at_speed(mu_ball: f64, slip: f64) -> f64 {
-    /// TP A.14's fit: `mu(v) = 0.009951 + 0.108 * exp(-0.77 * v)`.
+    /// TP A.17's fit: `mu(v) = 0.009951 + 0.108 * exp(-0.77 * v)`.
     const A: f64 = 0.009951;
     const B: f64 = 0.108;
     const K: f64 = 0.77;
@@ -77,7 +87,7 @@ pub fn friction_at_speed(mu_ball: f64, slip: f64) -> f64 {
 /// - the normal impulse is `J_n = ((1 + e) / 2) * m * v_n`, which conserves momentum;
 /// - the tangential impulse stops the slip at `m * u / 7` but is capped by the
 ///   Coulomb limit `mu_ball(u) * J_n`, with the friction coefficient falling with the
-///   sliding speed (TP A.14);
+///   sliding speed (TP A.17);
 /// - the slip is a vector in the *tangent plane* of that 3D normal - horizontal along
 ///   the rail and vertical when both balls lie on the bed - and the friction acts
 ///   along it, which is what carries the vertical effects of §4.5;
@@ -149,7 +159,7 @@ pub fn resolve(a: &BallState, b: &BallState, cfg: &TableConfig) -> BallBallOutco
     let slip = (u_t * u_t + u_v * u_v).sqrt();
 
     let jn = ((1.0 + e) / 2.0) * m * v_n;
-    // The friction coefficient falls with the sliding speed (TP A.14).
+    // The friction coefficient falls with the sliding speed (TP A.17).
     let mu = friction_at_speed(cfg.ball_ball.mu_ball, slip);
     let jt_stick = m * slip / 7.0;
     let jt_cap = mu * jn;

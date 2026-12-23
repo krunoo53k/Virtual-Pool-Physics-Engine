@@ -69,10 +69,11 @@ def rot(a, t): return (a[0]*math.cos(t)-a[1]*math.sin(t), a[0]*math.sin(t)+a[1]*
 def friction_at_speed(mu_ball, slip):
     """The ball-ball friction as a function of the sliding speed at the contact.
 
-    Alciatore's TP A.14 fits Marlow's data with
-    `mu(v) = 0.009951 + 0.108 * exp(-0.77 * v)`. The config's `mu_ball` is the
-    coefficient at the reference slip speed of 1 m/s, so the law is normalised there
-    (doc section 4.4.5).
+    Alciatore's TP A.17 fits Marlow's data with
+    `mu(v) = 0.009951 + 0.108 * exp(-0.77 * v)`: the 0.77 decay constant is the one
+    written against the actual slip speed (TP A.14's own fit carries 1.088 on
+    sin(45°)-scaled speeds). The config's `mu_ball` is the coefficient at the
+    reference slip speed of 1 m/s, so the law is normalised there (doc section 4.4.5).
     """
     slip = max(slip, 0.0)
     reference = 0.009951 + 0.108 * math.exp(-0.77)
@@ -315,7 +316,7 @@ def fixture_throw():
             "regime: the slow column (4.65 degrees) sits at the 4.83 degree sticking "
             "limit, where the throw does not depend on the friction coefficient at all, so "
             "it gives only a LOWER bound on it. Taking the sticking branch into account, "
-            "TP A.14's own law reproduces all three columns to within half a degree (doc "
+            "the published law reproduces all three columns to within half a degree (doc "
             "section 14.3).",
             "The measured throw depends on the cue ball's spin as well as its speed, and the "
             "published figures do not carry every shot condition (doc section 14.3).",
@@ -429,7 +430,7 @@ def fixture_cushion():
             "notes": "TO BE CALIBRATED: the peak height of the cue ball after its first "
                      "contact in a break, from high-speed video, at a known speed. No "
                      "published measurement was found. The model gives about 0.3 mm at a "
-                     "10 m/s contact, and that number is an extrapolation of TP A.14's "
+                     "10 m/s contact, and that number is an extrapolation of the "
                      "friction law past the end of its data (doc section 4.5): Kim's "
                      "constant-friction estimate gives 13 mm for the same collision, and "
                      "the two cannot both be right.",

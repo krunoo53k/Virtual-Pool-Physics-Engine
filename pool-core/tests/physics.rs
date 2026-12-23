@@ -200,8 +200,8 @@ fn a_rolling_cue_ball_is_lifted_by_the_friction_between_the_balls() {
         outcome.jt / cfg.ball.mass
     );
     // Kim's estimate for the same collision is `mu_ball * U_i` (§4.5); the two are
-    // the same effect, and the model is the smaller of the two because TP A.14's
-    // friction coefficient falls with the sliding speed.
+    // the same effect, and the model is the smaller of the two because the friction
+    // coefficient falls with the sliding speed (TP A.17).
     let kim = cfg.ball_ball.mu_ball * 2.0;
     assert!(
         outcome.lift < kim && outcome.lift > 0.2 * kim,

@@ -82,7 +82,7 @@
 >   tangent plane, and that vertical component is what carries the vertical effects of
 >   §4.5 — the same treatment the cushion gets in §5.1.
 > * **The friction between two balls falls with the sliding speed** (§4.4.5, §14.3):
->   TP A.14 fits `μ(v_rel) = 0.009951 + 0.108·e^(−0.77·v_rel)`, which is why the measured
+>   TP A.17 fits `μ(v_rel) = 0.009951 + 0.108·e^(−0.77·v_rel)`, which is why the measured
 >   throw is larger on slow shots. That is a cheaper way to close the throw gap than
 >   coupling the cloth friction into the impulse, as §14.3 used to say was the only way.
 > * **The pocket's facing angles are marked as a reading, not a specification** (§9.1): the
@@ -103,7 +103,7 @@
 > **Revision note (1.7) — what a second review of v1.6 asked for.** Four of the points
 > were about the honesty of the document rather than about its arithmetic.
 >
-> * **The break-speed lift is an extrapolation, and it says so** (§4.5). TP A.14's friction
+> * **The break-speed lift is an extrapolation, and it says so** (§4.5). The friction
 >   law is fitted at 1–7 mph and a break slips at 8–10 m/s, past the end of the data; at a
 >   10 m/s slip the law gives μ ≈ 0.008 and a lift of 0.08 m/s, where Kim's constant-μ
 >   estimate gives 0.5 m/s. The two cannot both be right, the model is probably the one
@@ -121,7 +121,7 @@
 >   1.565 m/s, and for such a law the ratio of the successive differences is bounded
 >   below by `(u₂−u₁)/(u₃−u₂) = 0.50`, while the measured ratio is 0.061. There is
 >   nothing to fit, so the residual is a recorded deviation and no calibration is layered
->   on top of it. TP A.14's own fit is the authority.
+>   on top of it. TP A.17's own fit is the authority.
 > * **`hypot` is not arithmetic** (§11.4). It is not correctly rounded and not specified by
 >   IEEE-754, and the core used the platform's to decide whether a ball is moving — so
 >   two platforms could disagree in the last bit about whether a ball has stopped, and
@@ -145,7 +145,7 @@
 > shrank because the model was wrong, not because the data was.
 >
 > * **The ball friction law is used unscaled** (§4.4.5, §13.2, §14.3). The config shipped
->   `μ_ball = 0.05` "at a 1 m/s slip", 16.6% below TP A.14's own fit value there
+>   `μ_ball = 0.05` "at a 1 m/s slip", 16.6% below TP A.17's own fit value there
 >   (0.05996), and §4.4.5 normalised the law onto it — so the whole law was rescaled by
 >   0.83, which manufactured about 0.7° of the throw residual that was then recorded as
 >   untouchable. The config carries the fit's own value (0.06) now, and against the
@@ -155,7 +155,7 @@
 >   turned measured throw into implied friction with `μ = tan(throw)`, which holds only in
 >   the sliding regime; the slow column at a 30° cut sits at the 4.83° sticking limit,
 >   where the throw does not depend on the friction coefficient at all, so it yields only
->   a *lower* bound — which TP A.14's fit (0.101 there) clears. With the sticking branch
+>   a *lower* bound — which TP A.17's fit (0.101 there) clears. With the sticking branch
 >   accounted for, the law reproduces all three columns to within half a degree, and the
 >   conclusion that the columns were not measured under one set of conditions does not
 >   follow.
@@ -675,7 +675,7 @@ v_A′ = v_A − (J_n·n̂ + J_t·û)/m        v_B′ = v_B + (J_n·n̂ + J_t·�
 
 > **The friction between the balls is not constant.** A constant `μ_ball` cannot produce a
 > throw that depends on the shot speed, and the measurements do (TP A-14): 2.9° at a 30° cut
-> on a fast shot, 4.65° on a slow one. Alciatore fits Marlow's data with
+> on a fast shot, 4.65° on a slow one. Alciatore's TP A.17 fits Marlow's data with
 >
 > ```
 > μ_ball(v_rel) = 0.009951 + 0.108·e^(−0.77·v_rel)      [v_rel in m/s]
@@ -688,9 +688,20 @@ v_A′ = v_A − (J_n·n̂ + J_t·û)/m        v_B′ = v_B + (J_n·n̂ + J_t·�
 > μ_ball(u) = μ_ball · (0.009951 + 0.108·e^(−0.77·u)) / (0.009951 + 0.108·e^(−0.77))
 > ```
 >
+> The decay constant is TP A.17's 0.77, not TP A.14's 1.088: the two are the same fit
+> written against different speeds. TP A.14 fits Marlow's data on the speeds multiplied
+> by sin(45°) — the 45° cut of that experiment — and reports `c = 1.088` for them; TP
+> A.17 writes the fit against the actual relative slip speed, where the constant comes
+> out at 0.77 (1.088·sin 45° ≈ 0.77) and pins `μ(1 m/s) = 0.06`, the average ball-ball
+> friction TP A.14 states. The model's slip is the actual one, so it uses 0.77; taking
+> 1.088 at face value would decay the friction too fast at the higher slip speeds — at
+> the 1.565 m/s of the fast 30°-cut column it gives `μ ≈ 0.030` where the law in force
+> gives 0.042 — and deepen the −0.5° residual §14.3 records in the faster columns
+> rather than close it.
+>
 > A slow shot slips slowly, so it gets a *larger* friction coefficient and a larger throw —
 > which is the measured behaviour. The config's default is the fit's own 0.060, so the
-> normalisation is the rounding of the config value and the law in force is TP A.14's fit,
+> normalisation is the rounding of the config value and the law in force is TP A.17's fit,
 > **unscaled**. (An earlier default of 0.05 rescaled the whole law by 0.83 and manufactured
 > about 0.7° of the residual §14.3 used to record.) §14.3 records what is left over.
 
@@ -745,9 +756,9 @@ During collision, the impact force between balls is ~400× gravity. The friction
 > figure. The general model in §4.4.5 replaces the estimate and carries the sign, the
 > cut angle and the speed dependence with it.
 >
-> The one place the two disagree is the size, and it is worth knowing about. TP A.14's
-> friction coefficient *falls* with the sliding speed, so at break speed the model lifts
-> the cue ball by about 0.08 m/s where Kim's constant-μ estimate gives 0.5 m/s — a hop
+> The one place the two disagree is the size, and it is worth knowing about. The friction
+> coefficient *falls* with the sliding speed (TP A.17, §4.4.5), so at break speed the model
+> lifts the cue ball by about 0.08 m/s where Kim's constant-μ estimate gives 0.5 m/s — a hop
 > of a third of a millimetre against his 1.3 cm. Both cannot be right, and which of them
 > is right is a measurement rather than a calculation; it is on the calibration list
 > (§13.3). What the model does settle is the sign, which Kim's estimate cannot: a stun
@@ -2160,7 +2171,7 @@ above that; it is the Zeno case it is there for, not the slow roll.
 | Ball radius R | 0.028575 m |
 | Ball mass m | 0.170 kg (6 oz) |
 | Ball COR (ball-ball) e | 0.95 |
-| Ball-ball friction μ_ball | 0.06 at a 1 m/s slip — TP A.14's own fit value there, so the law in force is the published one **unscaled** (the law is speed-dependent, §4.4.5) |
+| Ball-ball friction μ_ball | 0.06 at a 1 m/s slip — the published fit's own value there (0.05996, TP A.17), and the same 0.06 TP A.14 states as the average ball-ball friction, so the law in force is the published one **unscaled** (the law is speed-dependent, §4.4.5) |
 | Sliding friction μ_s | 0.20 |
 | Rolling friction μ_r | 0.01 |
 | Cushion COR e_cushion | 0.75 |
@@ -2272,7 +2283,7 @@ Two of them are worth calling out because they are the ones that catch real bugs
 > speed; both rested on a wrong premise, and §14.3 retracts them. The premise was the step
 > from a measured throw to an implied friction coefficient, `μ = tan(throw)`, which holds
 > only in the *sliding* regime: the slow column sits at the 4.83° sticking limit, where the
-> throw does not depend on μ at all, so it yields only a *lower* bound — which TP A.14's
+> throw does not depend on μ at all, so it yields only a *lower* bound — which TP A.17's
 > fit clears. The rest of the old residual was the config: `μ_ball` shipped 17% below the
 > fit it called the authority (§4.4.5).
 
@@ -2311,7 +2322,7 @@ Conventions:
 The `cut_throw_sweep` fixture records the one place where the model is knowingly wrong.
 
 **What the model does now.** The tangential impulse is capped at `μ_ball(u)·J_n`, and
-`μ_ball` is not a constant: it is TP A.14's fit to Marlow's data,
+`μ_ball` is not a constant: it is TP A.17's fit to Marlow's data,
 `μ(v_rel) = 0.009951 + 0.108·e^(−0.77·v_rel)` (§4.4.5), used **unscaled** — the config's
 default `μ_ball = 0.06` is the fit's own value at the 1 m/s reference slip. A slow shot
 slips slowly, so it gets a larger friction coefficient and a larger throw — which is the
@@ -2335,7 +2346,7 @@ reach the legal minimum (0.50). The ratio bound is correct for convex laws of th
 but the implied coefficients were obtained from `μ = tan(throw)`, and that relation holds
 only in the *sliding* regime. The slow column (4.65°) sits at the sticking limit
 `atan(2·tan 30°/(7·1.95)) = 4.83°`: it is saturated, the throw there does not depend on μ
-at all, and the column yields only a *lower* bound on the coefficient — which TP A.14's
+at all, and the column yields only a *lower* bound on the coefficient — which TP A.17's
 fit (0.101 at that slip speed) clears. With the sticking branch taken into account, the
 law reproduces all three columns to within half a degree, so the conclusion that "the
 columns were not measured under one set of conditions" does not follow.
@@ -2349,7 +2360,7 @@ not "at every speed"). The config now carries the fit's own value.
 
 **What used to be said here before that, and why it changed.** The 1.6 text said that
 closing the gap meant coupling the ball-cloth friction into the ball-ball impulse, which
-the 250 μs contact makes awkward. That was written before the speed dependence in TP A.14
+the 250 μs contact makes awkward. That was written before the speed dependence in TP A.17
 was taken into account: with the friction coefficient itself a function of the slip speed
 (and the config not silently rescaling it), the gap is half a degree. Coupling the cloth
 friction into the impulse is still the remaining route to the last fraction of a degree,
@@ -2399,7 +2410,7 @@ Four things are known to be unvalidated, and they are the ones to measure next:
 | What | Why it is open | What would close it |
 |---|---|---|
 | The cushion hop (3.8 mm at the WPA nose height) | the model treats the cushion impulse and the slate rebound as *sequential*, and Mathavan treats the table contact as simultaneous; the hop scales with the difference | high-speed video of a ball off a rail whose nose height has been measured (`cushion_rebound`, `measured_hop`) |
-| The break-speed cue ball lift | TP A.14's friction law is fitted at 1–7 mph and a break slips at 8–10 m/s, past the end of the data; Kim's estimate says 13 mm where the model says 0.3 mm (§4.5) | the cue ball's peak height after its first contact, from video, at a known speed (`cushion_rebound`, `measured_break_hop`) |
+| The break-speed cue ball lift | The friction law is fitted at 1–7 mph and a break slips at 8–10 m/s, past the end of the data; Kim's estimate says 13 mm where the model says 0.3 mm (§4.5) | the cue ball's peak height after its first contact, from video, at a known speed (`cushion_rebound`, `measured_break_hop`) |
 | The jaw parameters and the facing angles | the WPA specifies the pocket's *cut* angles and gives no drawing, so the facing angle is a reading (§9.1); and no published measurement of a jaw's restitution or friction was found | a table, and a record of which shots rattle and which hang up (`pocket_drop`) |
 | The squirt curve | Cross (2008) has not been transcribed and the anchors are `null` | Cross's data, or high-speed video of off-centre hits (`squirt_curve`) |
 
@@ -2446,14 +2457,18 @@ assumption that is written down as an assumption.
 7. **Alciatore, D.G. (2005, rev. 2025).** "TP A.14 — The effects of cut angle, speed, and spin
    on object ball throw." https://drdavepoolinfo.com/technical_proofs/new/TP_A-14.pdf
    - The source of the 1/7 sticking constant, of the two-dimensional slip vector used in
-     §4.4.5, and of the measured throw data in §14.1
-   - Also the source of the speed-dependent friction law
-     `μ(v_rel) = 0.009951 + 0.108·e^(−0.77·v_rel)`, fitted to Marlow's data
+     §4.4.5, of the average ball-ball friction 0.06, and of the measured throw data in §14.1
+   - Its own speed-dependent friction fit carries the decay constant 1.088 on Marlow's
+     speeds multiplied by sin(45°); the form the model uses (0.77 on the actual slip
+     speed) is TP A.17's
 
 8. **Alciatore, D.G. (2005).** "TP A.17 — The effect of the amount of friction on throw."
    https://billiards.colostate.edu/technical_proofs/new/TP_A-17.pdf
    - The throw equation of TP A.14 written out with the friction-speed relation, and the
      scale factor used to show the effect of the friction on the throw
+   - The source of the speed-dependent friction law of §4.4.5:
+     `μ(v_rel) = 0.009951 + 0.108·e^(−0.77·v_rel)`, written against the actual relative
+     slip speed, which pins `μ(1 m/s) = 0.06`
 
 9. **Cross, R. (2008).** "Cue and ball deflection (or 'squirt') in billiards." Am. J. Phys. 76, 205.
    - Experimental and theoretical analysis of squirt

@@ -260,7 +260,7 @@ fn cut_throw_sweep() {
     // The measured throw at a 10 degree cut is 1.45 degrees (Alciatore TP A-14).
     assert_close(throw.abs(), 1.45, 0.03, "the measured 10 degree throw");
 
-    // The friction between the balls falls with the sliding speed (TP A.14), so a
+    // The friction between the balls falls with the sliding speed (TP A.17), so a
     // slower shot throws more - in the sliding regime. In the sticking regime the
     // throw does not depend on the friction coefficient at all, and it does not
     // depend on the speed either.
