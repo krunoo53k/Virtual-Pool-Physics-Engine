@@ -326,8 +326,13 @@ The document lists its own limitations, and they are reproduced faithfully here:
   impact parameter, because a tip above the centre does give topspin and does slip
   off at the same offset. What is not known is the curve itself: the anchors are
   still `null` and marked `TO BE CALIBRATED` (Cross 2008 has not been transcribed),
-  so the squirt is the shape of the curve and not a measurement (§14.5). The
-  `english` scene shows the squirt as the model has it.
+  so the squirt is the shape of the curve and not a measurement (§14.5). To let the
+  engine run, `TableConfig::default` nevertheless ships a provisional curve: 2.60
+  degrees at `b = 0.5R` and 3.50 degrees at `b = R`, nearly linear up to `0.5R` and
+  flattening beyond. It is a shape hypothesis inside the published 1-5 degree band
+  for maximum english, not a fit to Cross (2008); the `squirt_curve.json` anchors
+  stay `null`, so those running numbers are provisional values and not calibrated
+  measurements. The `english` scene shows the squirt as the model has it.
 * **The hop over-predicts at break speed.** The rigid cushion model scales the hop
   with `v^2`. `TableConfig::slate.max_cushion_rebound` is the compliant-contact
   correction the document asks for: it leaves the behaviour the fixture pins (a
