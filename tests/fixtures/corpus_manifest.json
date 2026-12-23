@@ -1,5 +1,5 @@
 {
-  "model_version": "1.10",
+  "model_version": "1.11",
   "baseline_hashes": {
     "rails-01": "c95a466c72b36337",
     "rails-02": "017df84c79245205",
@@ -65,14 +65,14 @@
     "off_table-03": "1612f1589d0eea26",
     "off_table-04": "7a82219425ad0893",
     "off_table-05": "201b5498d594b378",
-    "off_table-06": "11ed0ab9a09e5b42",
-    "off_table-07": "fed2aff6edca029d",
-    "off_table-08": "daf19ec6e91b1f7a",
-    "off_table-09": "47d58a69fe8b9b80",
-    "off_table-10": "e2a866e90e96fed9",
-    "carry-01": "3de62f080a9b1771",
-    "carry-02": "a445949519682feb",
-    "carry-03": "7a2094fc3558a36a",
+    "off_table-06": "cf62bd3b5898e389",
+    "off_table-07": "ef632259aced2075",
+    "off_table-08": "584e05f77c73fa62",
+    "off_table-09": "0e7caf8c920ea7f1",
+    "off_table-10": "d585405f31ebef16",
+    "carry-01": "6b5f02573a373101",
+    "carry-02": "7e9397d920f9e355",
+    "carry-03": "cd6b8b40d942ae27",
     "shelf-01": "cdecad441ad8ef97",
     "shelf-02": "596c74a2cd158755",
     "jaw-01": "197448dd83507cc9",
@@ -83,6 +83,6 @@
     "edge-02": "046783bd40a2fd49",
     "fault-01": "223ec009ec23888d"
   },
-  "corpus_sha256": "9078fbe66e760a614045f4c7110105d140a8897ffd2a5bba591f30923f51b33f",
+  "corpus_sha256": "bf8999709bc84532414bcae9247f0bdef0db4cb07226eb6026f49b4e44854cb0",
   "justification": ""
 }

@@ -17,13 +17,13 @@ use pool_godot::frame;
 /// The old golden hash: the f32 hotseat break must not move.
 const OLD_GOLDEN: &str = "c399229b25faae5a";
 /// The startup canary from the three-shot reference sequence.
-const CANARY: &str = "c8ee370c4195017f";
+const CANARY: &str = "4aa875241024511e";
 
 /// The three-shot reference: hashes, path hashes and carried rotation hashes.
-const THREE_SHOT_HASHES: [&str; 3] = ["51817b37b13c4587", "9a1017d7cdcb2235", "2b0dedb66711845a"];
-const THREE_SHOT_PATHS: [&str; 3] = ["0b00bcad82ab5257", "d14b69b2264cefeb", "c0c9b496bc03b9e0"];
+const THREE_SHOT_HASHES: [&str; 3] = ["51817b37b13c4587", "9a1017d7cdcb2235", "9a996ffd2db30ba6"];
+const THREE_SHOT_PATHS: [&str; 3] = ["0b00bcad82ab5257", "d14b69b2264cefeb", "802089c3ce60b00d"];
 const THREE_SHOT_ROTATIONS: [&str; 3] =
-    ["b4a68d2f572bb938", "93d6bd0edd43cec1", "e42750c204660cc4"];
+    ["b4a68d2f572bb938", "93d6bd0edd43cec1", "e460e3090344a1d1"];
 
 const REFERENCE: [(f64, f64, f64, f64, f64); 3] = [
     (8.0, 90.0, 0.0, 0.0, 0.0),

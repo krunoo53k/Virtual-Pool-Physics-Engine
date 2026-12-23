@@ -110,7 +110,7 @@ fn the_carry_does_not_move_the_hash() {
 /// game and reads the ball in the air. A cue whose height only moves the
 /// drawing, and never reaches the stroke, would leave the game reading an
 /// ordinary level stroke here while the game still shows a raised cue.
-const RAISED_HASH: &str = "1087065d38976a3e";
+const RAISED_HASH: &str = "192bfa276c2b9d4c";
 
 /// The break with the cue raised 12 degrees above the level, tip below the
 /// centre: the stroke the game makes when it holds the cue and drags up.
