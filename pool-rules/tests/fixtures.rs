@@ -41,6 +41,17 @@ fn boolean(value: &Value, key: &str) -> bool {
         .unwrap_or_else(|| panic!("'{key}' is not a boolean"))
 }
 
+/// An optional boolean: `false` when the field is absent, so an old fixture
+/// file still replays. A present-but-wrong-typed field is still an error.
+fn optional_boolean(value: &Value, key: &str) -> bool {
+    match value.get(key) {
+        None => false,
+        Some(field) => field
+            .as_bool()
+            .unwrap_or_else(|| panic!("'{key}' is not a boolean")),
+    }
+}
+
 fn text<'a>(value: &'a Value, key: &str) -> &'a str {
     field(value, key)
         .as_str()
@@ -61,10 +72,13 @@ fn shot_event(value: &Value) -> ShotEvent {
 }
 
 fn shot_params(shot: &Value) -> ShotParams {
-    // Only the called pocket is carried into the judge, as in the client
-    // fixture runner; every other field keeps its default.
+    // The judge reads the called pocket and the intentional-miscue
+    // declaration, as in the client fixture runner; every other field keeps
+    // its default. `intentional_miscue` is optional and defaults to false.
+    let params = field(shot, "params");
     ShotParams {
-        called_pocket: integer(field(shot, "params"), "called_pocket"),
+        called_pocket: integer(params, "called_pocket"),
+        intentional_miscue: optional_boolean(params, "intentional_miscue"),
         ..ShotParams::default()
     }
 }
@@ -212,7 +226,7 @@ fn canonical_eight_ball_fixtures() {
         }
     }
 
-    assert_eq!(shots, 54, "the canonical file holds 54 shots");
+    assert_eq!(shots, 56, "the canonical file holds 56 shots");
     assert!(
         failures.is_empty(),
         "{} ruling(s)/signal(s) said no:\n{}",

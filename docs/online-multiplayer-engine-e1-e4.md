@@ -14,6 +14,10 @@ A verbatim Rust port of the client's `EightBallRules`, `MatchJudge`,
 * the closed reason-word enum `scratch`, `ball_off_table`,
   `wrong_group_first_contact`, `no_contact`, `no_rail_after_contact`,
   `illegal_break`, `miscue`, `incomplete_shot`, `""` — in that priority;
+  the `miscue` reason requires the shooter's `ShotParams::intentional_miscue`
+  declaration: under the WPA World Standardized Rules only an intentional
+  miscue fouls (definition 8.18, under 6.16(c) unsportsmanlike conduct), and
+  an accidental tip slip is not an enumerated foul;
 * `_facts` reduction with strict `time > contact_t` for rail-after-contact,
   deduped `driven`, non-deduped `pots`, cue-off-table as a scratch, and
   `pocket-drop` as the only pot;
@@ -22,7 +26,7 @@ A verbatim Rust port of the client's `EightBallRules`, `MatchJudge`,
 
 The canonical fixtures live here at `tests/fixtures/rules/eight_ball_fixtures.json`
 (copied byte-for-byte from the client), and `pool-rules/tests/fixtures.rs`
-replays all 54 shots, asserting every Judgement field and the exact signals.
+replays all 56 shots, asserting every Judgement field and the exact signals.
 
 ## E2 — `pool-intent` (rlib, not part of `pool-godot`)
 

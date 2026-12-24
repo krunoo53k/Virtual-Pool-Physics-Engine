@@ -41,8 +41,10 @@ impl MatchState {
 
 /// One stroke, described in player-intent terms before any frame exists.
 ///
-/// The rules only read [`ShotParams::called_pocket`]: BCA calls only the 8, so
-/// the other fields are carried for the simulator and the wire.
+/// The rules read [`ShotParams::called_pocket`] and
+/// [`ShotParams::intentional_miscue`]: BCA calls only the 8, and only a
+/// shooter-declared intentional miscue fouls (WPA definition 8.18), so the
+/// remaining fields are carried for the simulator and the wire.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ShotParams {
     /// m/s: how hard the cue ball is struck.
@@ -57,6 +59,13 @@ pub struct ShotParams {
     pub contact_y: f64,
     /// Core pocket index (0-5, corners first) called for the 8; -1 means none.
     pub called_pocket: i32,
+    /// The shooter's pre-shot declaration that the miscue is intentional.
+    ///
+    /// `Outcome.miscue` only says the tip slipped off the ball; the ruling
+    /// fouls only when the shooter declared the slip on purpose (WPA
+    /// definition 8.18 under 6.16(c) unsportsmanlike conduct). Defaults to
+    /// `false`: an accidental tip slip is not an enumerated foul.
+    pub intentional_miscue: bool,
 }
 
 impl Default for ShotParams {
@@ -68,6 +77,7 @@ impl Default for ShotParams {
             contact_x: 0.0,
             contact_y: 0.0,
             called_pocket: -1,
+            intentional_miscue: false,
         }
     }
 }

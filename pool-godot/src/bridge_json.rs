@@ -13,7 +13,8 @@
 //!   "events": [{"time": 0.3, "kind": "ball-ball", "a": 0, "b": 1, "detail": 0}],
 //!   "state": {"phase": "settled", "foul": false, "miscue": false, "elapsed_time": 6.2},
 //!   "params": {"speed": 8.0, "level_aim_deg": 90.0, "elevation_deg": 0.0,
-//!              "contact_x": 0.0, "contact_y": 0.0, "called_pocket": -1},
+//!              "contact_x": 0.0, "contact_y": 0.0, "called_pocket": -1,
+//!              "intentional_miscue": false},
 //!   "match": {"player": 1, "solids_player": 0, "remaining": [1, ..., 15],
 //!             "ball_in_hand": false, "break_next": true},
 //!   "error": "" }
@@ -151,6 +152,9 @@ fn parse_params(value: Option<&Value>) -> Result<pool_rules::ShotParams, String>
         contact_x: number(params.get("contact_x"))?,
         contact_y: number(params.get("contact_y"))?,
         called_pocket: integer(params.get("called_pocket"), -1)?,
+        // Optional and absent by default: only a shooter-declared intentional
+        // miscue fouls, so an undeclared slip is an accidental one.
+        intentional_miscue: boolean(params.get("intentional_miscue"), false)?,
     })
 }
 
