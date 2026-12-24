@@ -5,7 +5,10 @@
 //! Godot bridge's shared helper crate and the client can all call the very
 //! same table over the very same event words. It never simulates anything:
 //! events are ground truth, `Outcome.foul` is advisory, and only
-//! `Outcome.miscue` and the phase word are read.
+//! `Outcome.miscue`, the phase word and the shooter's
+//! [`ShotParams::intentional_miscue`] declaration are read — a miscue fouls
+//! only when declared intentional (WPA definition 8.18 under 6.16(c)), an
+//! accidental tip slip is not an enumerated foul.
 //!
 //! * [`judge`] / [`judge_and_announce`] — the ruling table;
 //! * [`Judgement::announcements`] — the stable `name:payload` signal words;
@@ -29,4 +32,4 @@ pub use rules::{facts, group_of, judge, judge_and_announce, Facts, MIN_BREAK_RAI
 pub use state::{MatchState, ShotParams};
 
 /// Version of this rules table, separate from the physics model version.
-pub const RULES_VERSION: &str = "1.0";
+pub const RULES_VERSION: &str = "1.1";

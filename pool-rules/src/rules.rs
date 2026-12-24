@@ -1,8 +1,12 @@
 //! The BCA eight-ball ruling table, verbatim from `EightBallRules.gd`.
 //!
 //! Events are ground truth. The core's advisory `Outcome.foul` is never read;
-//! only `Outcome.miscue` and the phase word are. The ruling is pure: it does
-//! not mutate the [`MatchState`] or the rack.
+//! only `Outcome.miscue`, the phase word and the shooter's
+//! [`ShotParams::intentional_miscue`] declaration are. A miscue fouls only
+//! when declared intentional: under the WPA World Standardized Rules an
+//! intentional miscue is unsportsmanlike conduct (definition 8.18, under
+//! 6.16(c)), while an accidental tip slip is not an enumerated foul. The
+//! ruling is pure: it does not mutate the [`MatchState`] or the rack.
 
 use pool_intent::outcome::{EventKind, Outcome, ShotEvent, ShotPhase};
 
@@ -117,6 +121,7 @@ fn break_is_legal(found: &Facts) -> bool {
 fn foul_reason(
     found: &Facts,
     outcome: &Outcome,
+    params: &ShotParams,
     state: &MatchState,
     group: i32,
     on_eight: bool,
@@ -147,7 +152,10 @@ fn foul_reason(
     if state.break_next && !break_is_legal(found) {
         return "illegal_break".to_string();
     }
-    if outcome.miscue {
+    // A miscue fouls only when the shooter declared it intentional (WPA
+    // definition 8.18, under 6.16(c) unsportsmanlike conduct); an accidental
+    // tip slip is not an enumerated foul, so `Outcome.miscue` alone passes.
+    if outcome.miscue && params.intentional_miscue {
         return "miscue".to_string();
     }
     if outcome.phase != ShotPhase::Settled {
@@ -216,7 +224,7 @@ fn rule(
         }
     }
 
-    let reason = foul_reason(&found, outcome, state, group, on_eight);
+    let reason = foul_reason(&found, outcome, params, state, group, on_eight);
     let mut ruling = Judgement {
         foul_reason: reason,
         ..Judgement::default()
@@ -362,6 +370,49 @@ mod tests {
         assert_eq!(group_of(8), 0);
         assert_eq!(group_of(9), 2);
         assert_eq!(group_of(15), 2);
+    }
+
+    #[test]
+    fn only_an_intentional_miscue_fouls() {
+        // After a legal break: open table, player 1 on the shot.
+        let state = MatchState {
+            player: 1,
+            remaining: (1..=15).collect(),
+            break_next: false,
+            ..MatchState::default()
+        };
+        let events = [
+            event(EventKind::BallBall, 0, 4, 0.3),
+            event(EventKind::Cushion, 4, 1, 0.6),
+            event(EventKind::PocketDrop, 4, 0, 1.0),
+        ];
+        let outcome = Outcome {
+            phase: ShotPhase::Settled,
+            miscue: true,
+            foul: true,
+            ..Outcome::default()
+        };
+
+        // The shooter declared the slip: intentional miscue is
+        // unsportsmanlike conduct (WPA definition 8.18), a foul even though
+        // the pot itself was legal.
+        let params = ShotParams {
+            intentional_miscue: true,
+            ..ShotParams::default()
+        };
+        let ruling = judge(&outcome, &params, &events, &state);
+        assert_eq!(ruling.foul_reason, "miscue");
+        assert!(ruling.ball_in_hand);
+        assert_eq!(ruling.next_player, 2);
+
+        // An accidental tip slip is not an enumerated foul: the pot stands,
+        // the open-table pot names the shooter's group, and the shooter
+        // keeps the turn.
+        let ruling = judge(&outcome, &ShotParams::default(), &events, &state);
+        assert_eq!(ruling.foul_reason, "");
+        assert!(!ruling.ball_in_hand);
+        assert_eq!(ruling.solids_player, 1);
+        assert_eq!(ruling.next_player, 1);
     }
 
     #[test]
