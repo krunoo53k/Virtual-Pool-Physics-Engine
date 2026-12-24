@@ -288,7 +288,7 @@ The document lists its own limitations, and they are reproduced faithfully here:
 
 * **The throw follows the measured speed dependence, and what is left is half a
   degree.** The friction between the balls falls with the sliding speed
-  (§4.4.5, TP A.14: `mu(v) = 0.009951 + 0.108 e^(−0.77 v)`, normalised at a 1 m/s
+  (§4.4.5, TP A.17: `mu(v) = 0.009951 + 0.108 e^(−0.77 v)`, normalised at a 1 m/s
   slip onto `mu_ball`, whose default is the fit's own value there, so the law is
   the published one unscaled), so the throw is larger on slow shots, as the
   measurement says. In the sticking regime it matches the published formula

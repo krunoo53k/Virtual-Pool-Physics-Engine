@@ -130,7 +130,7 @@ beside it are the same shot, and the residual is what it says it is:
 for any floor term and any decay constant, so they are not a calibration target: the implied
 coefficients at a 30° cut are 0.0813, 0.0796 and 0.0507 at slip speeds of 0.224, 0.671 and
 1.565 m/s, and for such a law the ratio of the successive differences is bounded below by
-`(u₂−u₁)/(u₃−u₂) = 0.50`, while the measured ratio is 0.061. TP A.14's own fit is the
+`(u₂−u₁)/(u₃−u₂) = 0.50`, while the measured ratio is 0.061. TP A.17's own fit is the
 authority for the law; the residual is a recorded deviation, and the test pins it at 1.05°.
 
 ## Notes for the test author
