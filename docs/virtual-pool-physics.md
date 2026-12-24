@@ -1,8 +1,8 @@
 # Virtual Pool — Physics Research Document
 ## Deterministic 8-Ball Pool Physics Model for Rust Backend
 
-> **Version:** 1.10
-> **Date:** 2026-11-25
+> **Version:** 1.13
+> **Date:** 2026-12-24
 > **Scope:** 8-Ball pool physics for a 3D deterministic simulation. Covers ball-cloth, ball-ball, ball-cushion, ball-air, ball-slate, ball-cue and ball-pocket interactions. Includes jump shots, ball-off-table behavior, and deterministic simulation architecture.
 >
 > **Revision note (1.1):** corrected the sliding-state spin sign (§3.3), the ball-ball normal and
@@ -216,6 +216,19 @@
 > `sqrt(2 μ_r g · shelf_depth)` ≈ 0.09 m/s at a corner instead of ≈ 0.36 m/s, so soft
 > shots are no longer rejected in the last few millimetres. The golden break has no
 > pocket events, so its hash does not move.
+>
+> **Revision note (1.13) — a miscue is a slip, not a clamped clean hit.** Past the §6.3 limit
+> the tip slides off the ball, but the cue model clamped the offset to the limit and struck a
+> full clean max-offset hit: the ball left with the speed and the spin of a strike the slipping
+> tip could never deliver, and the outcome was deterministic and well behaved by construction.
+> §6.3 now specifies the post-slip strike - the contact normal tilts `alpha` off the cue axis
+> with `sin alpha = b/R`, only `cos alpha` of the cue's push runs along it, and the sliding
+> tip's tangential pull is capped at `mu_cue` of the normal impulse - so the ball leaves slower,
+> deflected away from the side that was struck, with spin only from the capped friction. The
+> model meets the clean hit of §6.2 exactly at the limit, so there is no jump between holding
+> and sliding. The core's `miscue` flag keeps its meaning - *the tip slipped* - and says nothing
+> about intent. One corpus shot moves (the miscue shot); the level and the centre-hit goldens
+> do not.
 
 ---
 
@@ -1281,6 +1294,44 @@ b ≤ R · μ_cue / sqrt(1 + μ_cue²)
 
 For μ_cue ≈ 0.6: `b ≤ 0.51 · R` — you can hit up to ~51% of the ball's radius from center
 before miscuing.
+
+**Past the limit the tip slides, and the strike is a slip, not a clean hit.** The condition
+above only says when the tip holds. When it does not, the tip cannot grip: it slides across the
+ball's surface, and the contact is no longer along the cue's axis. The contact normal - from the
+contact point towards the ball's centre - is tilted `α` off the cue axis with `sin α = b/R`, so
+only `cos α` of the cue's push runs along that normal, and the sliding tip's tangential pull is
+capped at `μ_cue` times the normal impulse.
+
+With `v_hold` the ball speed a clean hit at the *attempted* `b` would give (the §6.2 formula),
+the slipping strike is:
+
+```
+v_ball = (n̂ + μ_cue·t̂) · v_hold · cos α
+ω      = (5/2) · μ_cue · v_hold · cos α / R        (about the same axis as a clean hit)
+```
+
+where `n̂` is the contact normal, `t̂` the direction the tip slides across the ball, and the
+friction torque about the centre has the moment arm `R`. Three consequences:
+
+- The ball leaves **slower** than a clean hit at the limit: the normal impulse is only
+  `cos α` of what a held tip delivers, and past the limit `cos α < 1/sqrt(1 + μ_cue²)`.
+- The ball is **deflected away from the side that was struck**: the tangential friction drags
+  it across the surface, towards the opposite side. This slip deflection is distinct from the
+  squirt of §6.1, which is a grip phenomenon.
+- The spin comes **only from the capped friction**: `ω` scales with `μ_cue`, and a frictionless
+  tip (`μ_cue = 0`) pushes the ball along the normal without spinning it at all.
+
+The model is continuous with §6.2 at the limit: at `b = R·μ_cue/sqrt(1 + μ_cue²)` we have
+`cos α = 1/sqrt(1 + μ_cue²)` and `sin α = μ_cue/sqrt(1 + μ_cue²)`, and the slipping strike
+meets the clean strike exactly - there is no jump between holding and sliding, and no constant
+is tuned to make it so. The old implementation clamped the offset to the limit and struck a
+clean max-offset hit instead, which over-drove the ball with a full strike the slipping tip
+could never deliver.
+
+**The `miscue` flag.** The strike outcome's `miscue` flag keeps its meaning: *the tip slipped*.
+It reports the physics, not the shooter's intent - whether a miscue is a foul is a rules
+question, answered from what the shooter declared before the stroke, and an accidental tip slip
+and an intentional one are not ruled the same way.
 
 ---
 

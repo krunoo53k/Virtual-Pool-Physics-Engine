@@ -1,5 +1,5 @@
 {
-  "model_version": "1.10",
+  "model_version": "1.13",
   "baseline_hashes": {
     "rails-01": "c95a466c72b36337",
     "rails-02": "017df84c79245205",
@@ -78,11 +78,11 @@
     "jaw-01": "197448dd83507cc9",
     "jaw-02": "ba5abfedb9329696",
     "hung_up-01": "1504438e7d8ee0bd",
-    "miscue-01": "9ffdc145440ad0aa",
+    "miscue-01": "f4fd34b2e6aa7249",
     "edge-01": "b5279471a3143816",
     "edge-02": "046783bd40a2fd49",
     "fault-01": "223ec009ec23888d"
   },
-  "corpus_sha256": "9078fbe66e760a614045f4c7110105d140a8897ffd2a5bba591f30923f51b33f",
+  "corpus_sha256": "27a7375f92f90383fcb3de808381def328013715a009778134367044fec71cec",
   "justification": ""
 }
