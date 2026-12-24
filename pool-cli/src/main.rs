@@ -383,7 +383,6 @@ fn command_sweep(args: &Args) -> Result<String, String> {
         "cushion" => {
             // The rebound against the incidence angle (§5.1).
             out.push_str("incidence_deg,rebound_speed,rebound_angle_deg,rebound_vz\n");
-            let geometry = pool_core::geometry::TableGeometry::new(&cfg);
             for i in 0..steps {
                 let incidence = from + (to - from) * (i as f64) / ((steps - 1) as f64);
                 let theta = incidence.to_radians();
@@ -394,13 +393,8 @@ fn command_sweep(args: &Args) -> Result<String, String> {
                     ball.velocity.x / cfg.ball.radius,
                     0.0,
                 );
-                let outcome = pool_core::cushion::resolve_nose_cushion(
-                    &ball,
-                    Vec3::X,
-                    Vec3::Y,
-                    &cfg,
-                    &geometry.cushion,
-                );
+                let outcome =
+                    pool_core::cushion::resolve_nose_cushion(&ball, Vec3::X, Vec3::Y, &cfg);
                 let rebound_speed = outcome.velocity.x.hypot(outcome.velocity.y);
                 let rebound_angle = outcome.velocity.y.atan2(-outcome.velocity.x).to_degrees();
                 let _ = writeln!(
@@ -416,17 +410,11 @@ fn command_sweep(args: &Args) -> Result<String, String> {
             out.push_str("cushion_speed,rebound_vz,hop_mm\n");
             for i in 0..steps {
                 let v = from + (to - from) * (i as f64) / ((steps - 1) as f64);
-                let geometry = pool_core::geometry::TableGeometry::new(&cfg);
                 let mut ball = BallState::at_rest(&cfg, 0, Vec3::new(0.5, 0.5, cfg.ball.radius));
                 ball.velocity = Vec3::new(v, 0.0, 0.0);
                 ball.angular_velocity = Vec3::new(0.0, v / cfg.ball.radius, 0.0);
-                let outcome = pool_core::cushion::resolve_nose_cushion(
-                    &ball,
-                    Vec3::X,
-                    Vec3::Y,
-                    &cfg,
-                    &geometry.cushion,
-                );
+                let outcome =
+                    pool_core::cushion::resolve_nose_cushion(&ball, Vec3::X, Vec3::Y, &cfg);
                 let vz = outcome.velocity.z;
                 let up = if vz > 0.0 {
                     vz

@@ -102,12 +102,11 @@ fn a_flat_cue_does_not_make_the_ball_jump() {
 #[test]
 fn a_two_metre_per_second_cushion_hit_hops_about_three_point_eight_millimetres() {
     let cfg = TableConfig::default();
-    let geom = TableGeometry::new(&cfg);
     let mut ball = ball(&cfg, 0, 0.5, 0.635);
     ball.velocity = Vec3::new(2.0, 0.0, 0.0);
     ball.angular_velocity = Vec3::new(0.0, 2.0 / cfg.ball.radius, 0.0);
 
-    let outcome = cushion::resolve_nose_cushion(&ball, Vec3::X, Vec3::Y, &cfg, &geom.cushion);
+    let outcome = cushion::resolve_nose_cushion(&ball, Vec3::X, Vec3::Y, &cfg);
     // The cushion presses the ball into the slate.
     assert!(outcome.velocity.z < 0.0);
     let rebound = -cfg.slate.e_table * outcome.velocity.z;
@@ -295,10 +294,16 @@ fn a_ball_in_the_regime_two_band_hits_the_rail_structure() {
     ball.motion_state = MotionState::Airborne;
 
     let accel = Vec3::new(0.0, 0.0, -cfg.simulation.gravity);
-    let (time, regime) = cushion::time_of_impact(&ball, accel, rail, &geometry.cushion, &cfg, 10.0)
-        .expect("the impact is found");
+    let (time, regime) =
+        cushion::time_of_impact(&ball, accel, rail, &cfg, 10.0).expect("the impact is found");
     assert_eq!(regime, RailRegime::RailStructure);
-    assert!(time > 0.0);
+    // The structure is a vertical face at the nose line, so the ball covers the
+    // last radius of its opening gap at the impact speed.
+    let expected = (0.05 - cfg.ball.radius) / 2.0;
+    assert!(
+        (time - expected).abs() < 1e-9,
+        "the impact time was {time}, expected {expected}"
+    );
 
     // The impulse is the structure's, not the rubber's: a vertical wall with the
     // structure's own restitution, and no vertical impulse at all.
@@ -312,14 +317,18 @@ fn a_ball_in_the_regime_two_band_hits_the_rail_structure() {
         cfg.cushion.mu_rail_structure,
         &cfg,
     );
-    let rubber = cushion::resolve_nose_cushion(&ball, Vec3::X, Vec3::Y, &cfg, &geometry.cushion);
     assert!(
         structure.velocity.z.abs() < 1e-12,
         "the wall gives no vertical kick"
     );
+    // The rubber's inclined face is a model of the *nose* only: with the centre
+    // above the nose height the tip is out of the ball's reach of it, and the
+    // face tilt is not extrapolated upwards into the band - the edge gives no
+    // downward press at all here.
+    let rubber = cushion::resolve_nose_cushion(&ball, Vec3::X, Vec3::Y, &cfg);
     assert!(
-        rubber.velocity.z < 0.0,
-        "the rubber presses the ball into the slate"
+        rubber.velocity.z >= 0.0,
+        "the rubber must not press a ball in the structure band into the slate"
     );
     assert!(
         (structure.velocity.x - rubber.velocity.x).abs() > 1e-3,
@@ -329,36 +338,46 @@ fn a_ball_in_the_regime_two_band_hits_the_rail_structure() {
 
 #[test]
 fn an_airborne_ball_hits_the_nose_rubber_at_the_right_time() {
-    // A ball that is in the air when it reaches the rail meets the inclined face at
-    // the height the geometry gives, and the impact time follows from the closed
-    // form.
+    // A ball that is in the air when it reaches the rail meets the nose *edge*:
+    // the tip line at the nose height, and the contact is wherever the ball's
+    // surface first reaches that line. The impact time follows from the
+    // contact condition on the tip line, solved independently of the engine's
+    // quartic here.
     let cfg = TableConfig::default();
     let geometry = TableGeometry::new(&cfg);
     let rail = &geometry.rails[3]; // the right rail
     let speed = 1.0;
+    let gravity = cfg.simulation.gravity;
     let mut ball = ball(&cfg, 0, cfg.table.length - 0.05, 0.635);
     ball.position.z = cfg.ball.radius + 0.01;
     ball.velocity = Vec3::new(speed, 0.0, 0.0);
     ball.motion_state = MotionState::Airborne;
 
-    // In the air the ball keeps its speed, so the impact time is the distance to
-    // the contact divided by the speed. The contact height follows from the
-    // geometry: the ball meets the face where its centre is
-    // `R cos(theta)` short of the nose line, at the height it has by then.
-    let contact = cfg.table.length
-        - (cfg.ball.radius
-            + (ball.position.z - cfg.cushion.nose_height) * geometry.cushion.sin_theta)
-            / geometry.cushion.cos_theta;
-    let expected = (contact - ball.position.x) / speed;
+    // The centre is one radius from the tip line at the contact, so the
+    // horizontal gap to the line is `sqrt(R^2 - (z - h_nose)^2)` at the height
+    // the ball has by then, and the ball covers the rest of its opening gap by
+    // then. The ball falls a little on the way, which moves the contact point a
+    // little; a few rounds of the fixed point below converge to the impact time
+    // to well beyond the precision this test needs.
+    let h_nose = cfg.cushion.nose_height;
+    let gap0 = cfg.table.length - ball.position.x;
+    let mut time = gap0 / speed;
+    for _ in 0..32 {
+        let z = ball.position.z - 0.5 * gravity * time * time;
+        let dz = z - h_nose;
+        let gap = (cfg.ball.radius * cfg.ball.radius - dz * dz)
+            .max(0.0)
+            .sqrt();
+        time = (gap0 - gap) / speed;
+    }
 
     let accel = Vec3::new(0.0, 0.0, -cfg.simulation.gravity);
-    let (time, regime) = cushion::time_of_impact(&ball, accel, rail, &geometry.cushion, &cfg, 10.0)
-        .expect("the impact is found");
+    let (found, regime) =
+        cushion::time_of_impact(&ball, accel, rail, &cfg, 10.0).expect("the impact is found");
     assert_eq!(regime, RailRegime::NoseRubber);
-    // The ball falls a little on the way, which moves the contact point a little.
     assert!(
-        (time - expected).abs() < 1e-3,
-        "the impact time was {time}, expected about {expected}"
+        (found - time).abs() < 1e-9,
+        "the impact time was {found}, expected {time}"
     );
 }
 
@@ -376,7 +395,7 @@ fn a_ball_that_flies_over_the_rail_leaves_the_table() {
 
     let accel = Vec3::new(0.0, 0.0, -cfg.simulation.gravity);
     assert!(
-        cushion::time_of_impact(&ball, accel, rail, &geometry.cushion, &cfg, 10.0).is_none(),
+        cushion::time_of_impact(&ball, accel, rail, &cfg, 10.0).is_none(),
         "a ball above the rail's top edge must not meet the rail"
     );
 

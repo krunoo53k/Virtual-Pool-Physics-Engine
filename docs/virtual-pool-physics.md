@@ -1,8 +1,8 @@
 # Virtual Pool — Physics Research Document
 ## Deterministic 8-Ball Pool Physics Model for Rust Backend
 
-> **Version:** 1.10
-> **Date:** 2026-11-25
+> **Version:** 1.12
+> **Date:** 2026-12-24
 > **Scope:** 8-Ball pool physics for a 3D deterministic simulation. Covers ball-cloth, ball-ball, ball-cushion, ball-air, ball-slate, ball-cue and ball-pocket interactions. Includes jump shots, ball-off-table behavior, and deterministic simulation architecture.
 >
 > **Revision note (1.1):** corrected the sliding-state spin sign (§3.3), the ball-ball normal and
@@ -216,6 +216,30 @@
 > `sqrt(2 μ_r g · shelf_depth)` ≈ 0.09 m/s at a corner instead of ≈ 0.36 m/s, so soft
 > shots are no longer rejected in the last few millimetres. The golden break has no
 > pocket events, so its hash does not move.
+>
+> **Revision note (1.12) — the nose is an edge, not an extended plane.** §5.1 modelled the nose
+> rubber as a plane inclined a fixed `theta = arcsin(eps / R) = 15.7°` from the vertical - a
+> tilt derived for a ball resting on the bed and then *extended past the nose tip*: an airborne
+> ball that reached the rail well above the nose height was still resolved against that
+> extended plane, with its contact normal pointing 15.7° *down*. The sign is wrong above the
+> nose: a jumping ball that clips the nose was pressed into the slate instead of deflected
+> upward, and the time of impact was solved against a surface that is not there (issue #11).
+> The nose is now an **edge**: the tip line at the nose height, running along the nose line.
+> The contact normal points from the tip to the ball's centre and its tilt follows the ball's
+> height - `theta` down for a ball resting on the bed, which is the inclined face of §5.1
+> exactly; horizontal at the nose height; upward above it, vertical at a centre of
+> `h_nose + R`. The time of impact against the edge is the quartic of the contact condition
+> `(x_c - line)^2 + (z_c - h_nose)^2 = R^2` (§11.3), and for a ball on the bed its root is the
+> contact the plane gave. The regime test is now the ball's lowest point against the nose
+> height, so the micron tolerance of revision note (1.5) is gone - the test is no longer on a
+> knife edge. The nose tip radius stays a shape parameter and does not enter the impulse
+> direction. 77 of the 81 corpus shots move. A ball on the bed receives a bit-identical
+> impulse - at bed level the edge's contact frame is the inclined face of §5.1 exactly - and
+> its time of impact differs only by rounding; the shots whose input rack is unchanged
+> (rails-01, shelf, edge, miscue) move at that level only. The genuine change is in the
+> airborne shots - jumps, off-table - where the new normal deflects the ball upward instead
+> of pressing it into the slate, and the carried rack passes both changes to every shot
+> downstream.
 
 ---
 
@@ -820,8 +844,10 @@ ball's centre and the contact normal is tilted from the horizontal by
 ```
 
 For the WPA profile: `ε = 7.73 mm = 0.270 R`, `θ = 15.7°`. The contact surface near the nose is
-then modelled as a plane inclined `θ` from the vertical, which is what makes a resting ball
-contact at the specified height.
+then the nose **edge** itself - for a ball resting on the bed it is equivalent to a plane
+inclined `θ` from the vertical, which is what makes a resting ball contact at the specified
+height - and the same edge serves a lifted ball, with a normal that rotates upwards with the
+ball's height; see *Per contact* below.
 
 > `ε = 0.270 R` is above the 0.1–0.2 R that Han (2005) is usually run with, and it is *not* a
 > correction of Han: his paper is about carom and three-cushion billiards, and those ε values
@@ -872,12 +898,20 @@ calibration, at low speed as well as at break speed.
 > cushion contact, and the two treatments give different hops. The sequential treatment is
 > the simpler one and is what this model does; it is an assumption, not a result.
 
-**Per contact.** The contact height for a ball whose centre is at `z_c` is `z_c + R·sin θ`: the
-contact moves up the face as the ball rises. The plane idealisation keeps the normal's tilt at
-`θ`; the real nose profile is steepest at the tip and flattens upward, so the true tilt for a
-lifted ball is *smaller* and the model over-drives it downward. What matters more is *which*
-part of the rail the ball meets: see §11.3 for the three regimes (nose rubber, rail structure,
-clear of the rail).
+**Per contact.** The nose is an **edge**, not a plane: the tip line at the nose height `h_nose`
+that runs along the nose line, and a ball meets it wherever its surface reaches that line. The
+contact normal points from the tip to the ball's centre, so its tilt follows the ball's height.
+For a ball resting on the bed the centre is one radius from the tip - `z_c = R`, the contact at
+the nose height - and the normal tilts down by `θ = arcsin(ε/R)`: the inclined face above,
+exactly. For a lifted ball the same edge gives a normal that rotates *upwards* with the centre:
+horizontal at `z_c = h_nose`, and above the nose height the edge pushes the ball **up** instead
+of pressing it into the slate, vertical at `z_c = h_nose + R`. The plane idealisation - the face
+extended past the tip at the fixed tilt `θ` - has the wrong *sign* for a lifted ball: a jumping
+ball that clips the nose is driven down into the slate instead of being deflected upward. The
+real nose profile is steepest at the tip and flattens upward, so a rounded tip would tilt the
+normal less than the edge at a given height; the tip radius (§5.4) stays a shape parameter and
+does not enter the impulse direction. What matters more is *which* part of the rail the ball
+meets: see §11.3 for the three regimes (nose rubber, rail structure, clear of the rail).
 
 The **tangential** impulse is a separate story: it acts along the contact tangent
 `t̂ = (sin θ, 0, -cos θ)`, and it opposes the slip — the ball's own contact-point surface
@@ -1811,22 +1845,28 @@ for continuous/ambient motion (ball-in-hand placement, cue stick animation, UI).
   boundary is the rail profile, and the rail has to be treated as **three different surfaces**
   depending on how high the ball hits it:
 
-  1. **The nose rubber** — the ball's contact height is at or below the nose height
+  1. **The nose rubber** — the ball's lowest point is at or below the nose height
      (`h_nose`, 36.3 mm). This is the overwhelmingly common case, and it is the cushion model
-     of §5.1: a swept sphere against the inclined contact face, with the normal tilted `θ` from
-     the horizontal and `ε = h_nose - R`. The face is a *plane* inclined `θ` from the vertical,
-     so the TOI is the usual swept-sphere-against-a-plane test: `x_c(t)` is quadratic in `t`
-     (rolling friction) and the contact condition is linear in it, so the TOI is a
-     **quadratic**.
+     of §5.1: a swept sphere against the nose **edge** - the tip line at the nose height,
+     running along the nose line - with the normal pointing from the tip to the ball's centre.
+     The contact condition is `(x_c(t) - line)^2 + (z_c(t) - h_nose)^2 = R^2`: both coordinates
+     are quadratic in `t` (cloth friction and gravity), so the TOI is a **quartic**, which
+     degenerates to a quadratic for a ball on the bed, whose height is constant. For a resting
+     ball the quartic's root is the contact the inclined face gave - the centre one radius from
+     the tip, `R cos(theta)` short of the nose line - but the edge also serves a lifted ball,
+     whose normal rotates upwards with its height, where the face plane extended past the tip
+     would give it the wrong normal (§5.1). The nose tip radius (§5.4) is a shape parameter and
+     does not enter the impulse direction.
 
-     > **The nose's height is a knife edge, and the test has to know it.** A ball that rests on
-     > the bed touches the nose at *exactly* the nose's height — that is what "63.5% of the
-     > diameter" means — so a test that rejects a contact below the nose is comparing against a
-     > boundary that the common case sits exactly on. With a tolerance of an ulp, a ball whose
-     > height came from a single-precision number (a game that keeps its balls in `f32` is a
-     > fraction of a nanometre off) is rejected, and the ball goes *through* the rail instead of
-     > bouncing off it. The tolerance has to be a length — a micron is far below anything that
-     > matters physically and far above the noise in the numbers.
+     > **The regime test is no longer on a knife edge.** A ball that rests on the bed touches
+     > the nose at *exactly* the nose's height - that is what "63.5% of the diameter" means -
+     > so the old plane model's test that rejected a contact below the nose height compared
+     > against a boundary the common case sat exactly on: a ball whose height came from a
+     > single-precision number (a game that keeps its balls in `f32` is a fraction of a
+     > nanometre off) was rejected, and the ball went *through* the rail instead of bouncing
+     > off it. The edge model's test compares the ball's *lowest point* against the nose
+     > height instead - for a resting ball, the bed, far below the boundary - so the micron
+     > tolerance the old test needed (revision note 1.5) is gone.
   2. **The rail structure** — the ball's lowest point is above the nose but below the rail's
      top edge, i.e. its centre is between `h_nose + R` = 64.9 mm and roughly `h_nose + 15 mm +
      R` = 80 mm. Here the ball strikes the *upper* structure — the rubber's back and the rail's
@@ -1840,14 +1880,14 @@ for continuous/ambient motion (ball-in-hand placement, cue stick animation, UI).
   rail's top edge is ~15 mm higher than the nose, and the band in between is regime 2. The
   solver must branch on the regime rather than run one model through all three.
 
-  For an airborne ball in regime 1, `z_c(t)` is quadratic as well as `x_c(t)`, and the
-  contact condition against the inclined face is **still a quadratic**. The reason is that
-  the face is a *plane*: the contact condition is the signed distance to the plane, which is
-  linear in the ball's position, and the position is quadratic in `t`. A quartic would need
-  a *curved* surface — the rounded nose tip of §5.4, if the model ever used the real profile
-  instead of the inclined plane — or a ball–ball contact (§ below). The nose tip radius is a
-  shape parameter and the model does not use it, so the time of impact in regime 1 is a
-  quadratic for a ball on the bed and for a ball in the air alike.
+  For an airborne ball in regime 1, `x_c(t)` and `z_c(t)` are both quadratic, and the contact
+  condition against the edge - the squared distance from the centre to the tip line - is a
+  **quartic**. The old plane model stayed quadratic because the signed distance to a *plane*
+  is linear in the ball's position; an edge is not a plane, the distance to a *line* is
+  quadratic in the position, and squaring it gives the quartic. The solver finds the roots of
+  the quartic - the same root finder the friction-carrying ball-ball contact uses (§ below) -
+  and keeps the earliest root at which the ball is approaching the edge, its centre is on the
+  playing-surface side of the nose line, and the contact is in the nose regime.
 
   > **An airborne ball has to be branched on the regime too.** The three regimes are
   > decided by the height of the ball *at the moment of the contact*, and for a ball in
