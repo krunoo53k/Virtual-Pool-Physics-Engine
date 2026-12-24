@@ -290,7 +290,6 @@ fn cut_throw_sweep() {
 fn cushion_rebound() {
     let fixture = fixture("cushion_rebound.json");
     let cfg = TableConfig::default();
-    let geom = TableGeometry::new(&cfg);
 
     for row in expectations(&fixture) {
         let incidence = number(&row, "incidence_angle");
@@ -304,7 +303,7 @@ fn cushion_rebound() {
             0.0,
         );
 
-        let outcome = cushion::resolve_nose_cushion(&ball, Vec3::X, Vec3::Y, &cfg, &geom.cushion);
+        let outcome = cushion::resolve_nose_cushion(&ball, Vec3::X, Vec3::Y, &cfg);
         let rebound_speed = outcome.velocity.x.hypot(outcome.velocity.y);
         let rebound_angle = outcome.velocity.y.atan2(-outcome.velocity.x).to_degrees();
 
@@ -421,7 +420,6 @@ fn cushion_rebound() {
 fn cushion_rebound_angle_does_not_depend_on_the_speed() {
     // Mathavan Fig. 8: the rebound angle is the same at 1, 2 and 4 m/s.
     let cfg = TableConfig::default();
-    let geom = TableGeometry::new(&cfg);
     let mut angles = Vec::new();
     for speed in [1.0, 2.0, 4.0] {
         let theta = 30.0_f64.to_radians();
@@ -432,7 +430,7 @@ fn cushion_rebound_angle_does_not_depend_on_the_speed() {
             ball.velocity.x / cfg.ball.radius,
             0.0,
         );
-        let outcome = cushion::resolve_nose_cushion(&ball, Vec3::X, Vec3::Y, &cfg, &geom.cushion);
+        let outcome = cushion::resolve_nose_cushion(&ball, Vec3::X, Vec3::Y, &cfg);
         angles.push(outcome.velocity.y.atan2(-outcome.velocity.x).to_degrees());
     }
     assert!((angles[0] - angles[1]).abs() < 1e-9);

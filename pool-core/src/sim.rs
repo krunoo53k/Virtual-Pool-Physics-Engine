@@ -729,14 +729,7 @@ impl<'a> Simulation<'a> {
             if approach <= 0.0 {
                 continue;
             }
-            let (dt, regime) = match cushion::time_of_impact(
-                ball,
-                accel,
-                rail,
-                &self.geom.cushion,
-                self.cfg,
-                horizon,
-            ) {
+            let (dt, regime) = match cushion::time_of_impact(ball, accel, rail, self.cfg, horizon) {
                 Some(v) => v,
                 None => continue,
             };
@@ -1004,13 +997,9 @@ impl<'a> Simulation<'a> {
         let normal = Vec3::new(rail.normal.x, rail.normal.y, 0.0);
         let tangent = Vec3::new(rail.tangent.x, rail.tangent.y, 0.0);
         let outcome = match regime {
-            RailRegime::NoseRubber => cushion::resolve_nose_cushion(
-                &self.balls[index],
-                normal,
-                tangent,
-                self.cfg,
-                &self.geom.cushion,
-            ),
+            RailRegime::NoseRubber => {
+                cushion::resolve_nose_cushion(&self.balls[index], normal, tangent, self.cfg)
+            }
             RailRegime::RailStructure => cushion::resolve_cushion(
                 &self.balls[index],
                 normal,
